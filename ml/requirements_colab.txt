@@ -1,13 +1,12 @@
 # Dependencies untuk Google Colab (Ekstraksi Fitur Batch + Training Classical ML)
-# Catatan: Di Colab, torch sudah terpasang, namun dicantumkan untuk kompatibilitas environment.
+# Catatan: torch & torchaudio bawaan Colab dipertahankan (dan silero-vad dipasang tanpa extra [audio])
+# agar tidak memaksa downgrade torch dan bentrok dengan torchvision bawaan Colab.
 mediapipe>=0.10.14
 opencv-python-headless>=4.9.0
 opensmile>=2.5.0
 audiofile>=1.4.0
-silero-vad[audio]>=5.1.2
-torch>=2.1.0
-torchaudio>=2.1.0
-numpy>=1.26.0,<2.3.0
+silero-vad>=5.1.2
+numpy>=1.26.0
 pandas>=2.1.0
 pyarrow>=15.0.0
 scikit-learn>=1.4.0

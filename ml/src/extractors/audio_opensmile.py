@@ -17,17 +17,26 @@ def _sanitize_feature_name(name: str) -> str:
 
 def load_audio_16k(audio_path: str | Path, target_sr: int = 16000) -> tuple[np.ndarray, int]:
     """Load an audio file as 1D float32 numpy waveform at `target_sr` Hz."""
+    import math
+
     import audiofile
-    import torch
-    import torchaudio
 
     signal, sr = audiofile.read(str(audio_path), always_2d=True)
     mono = signal.mean(axis=0).astype(np.float32)
 
     if sr != target_sr:
-        tensor = torch.from_numpy(mono).unsqueeze(0)
-        resampled = torchaudio.functional.resample(tensor, orig_freq=sr, new_freq=target_sr)
-        mono = resampled.squeeze(0).numpy().astype(np.float32)
+        try:
+            import torch
+            import torchaudio
+
+            tensor = torch.from_numpy(mono).unsqueeze(0)
+            resampled = torchaudio.functional.resample(tensor, orig_freq=sr, new_freq=target_sr)
+            mono = resampled.squeeze(0).numpy().astype(np.float32)
+        except ImportError:
+            from scipy.signal import resample_poly
+
+            gcd = math.gcd(int(sr), int(target_sr))
+            mono = resample_poly(mono, int(target_sr) // gcd, int(sr) // gcd).astype(np.float32)
         sr = target_sr
 
     return mono, sr
