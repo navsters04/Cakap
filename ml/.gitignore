@@ -1,0 +1,55 @@
+# Byte-compiled / Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets & env
+.env
+.env.*
+
+# Large raw datasets & processed binaries (stay on Google Drive / local)
+data/raw/**
+!data/raw/.gitkeep
+!data/raw/crema_d/
+!data/raw/crema_d/.gitkeep
+!data/raw/recruitview/
+!data/raw/recruitview/.gitkeep
+
+data/processed/**
+!data/processed/.gitkeep
+
+data/golden_id/**
+!data/golden_id/.gitkeep
+
+# Temporary media & downloaded binary models
+*.mp4
+*.flv
+*.webm
+*.wav
+*.mp3
+*.parquet
+*.task
+*.onnx
+*.pt
+*.pth
+*.joblib
+*.pkl
+!models/**/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db

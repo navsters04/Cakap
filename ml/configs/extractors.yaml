@@ -1,0 +1,31 @@
+video:
+  target_fps: 10
+  short_side_px: 480
+
+audio:
+  sample_rate: 16000
+  channels: 1
+  vad_threshold: 0.5
+  min_speech_duration_ms: 250
+  min_silence_duration_ms: 150
+  long_pause_sec: 1.5
+  min_active_speech_sec: 0.5
+  min_speech_sec_for_fusion: 1.5
+  min_speech_ratio_for_fusion: 0.40
+  rms_normalize: true
+  target_rms: 0.08
+
+visual:
+  model_url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+  model_path: "models/pretrained/face_landmarker.task"
+  min_face_detection_confidence: 0.5
+  min_face_presence_confidence: 0.5
+  symmetric_merge: true
+
+sliding_window:
+  window_sec: 4.0
+  step_sec: 1.5
+  temporal_smoothing_windows: 3
+
+emotion_calibration:
+  neutral_margin_tau: 0.45

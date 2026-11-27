@@ -1,0 +1,53 @@
+1. Apa Itu Proyek Ini?
+
+  Cakap adalah sebuah platform simulasi dan pelatih wawancara kerja (AI Interview Coach) berbahasa Indonesia berbasis video.
+
+  Konsep utamanya adalah menjadi "teman latihan mandiri" bagi pencari kerja, di mana pengguna dapat merasakan pengalaman simulasi wawancara
+  kerja nyata, merekam jawaban video mereka, dan mendapatkan evaluasi serta umpan balik (feedback) objektif tentang cara mereka menjawab.
+  ──────
+  2. Masalah yang Ingin Diselesaikan (Problem Statement)
+
+  1. Minimnya Tempat Latihan yang Terjangkau & Objektif:
+  Latihan wawancara bersama career coach manusia biayanya mahal dan waktunya terbatas, sedangkan latihan sendiri di depan cermin tidak
+  memberikan evaluasi yang terukur.
+  2. Kandidat Sering Tidak Sadar Kelemahannya:
+  Banyak pelamar kerja tidak menyadari kebiasaan buruk mereka saat wawancara, seperti:
+      • Cerita berbelit-belit dan tidak menyebutkan hasil/prestasi.
+      • Terlalu banyak kata gumaman ("eh", "em", "anu").
+      • Jeda canggung yang terlalu panjang di tengah kalimat.
+      • Pandangan mata sering lepas dari lawan bicara/kamera (sering menunduk membaca contekan).
+  3. Ketiadaan Evaluasi Khusus Konteks Bahasa Indonesia:
+  Mayoritas tool latihan wawancara berbasis AI di pasar dibuat untuk bahasa Inggris dan pasar global, belum disesuaikan dengan norma
+  komunikasi dan gaya tutur di Indonesia.
+  ──────
+  3. Tujuan Utama Proyek (Goals & Objectives)
+
+  1. Menyediakan Simulasi Wawancara Multi-Pertanyaan yang Realistis:
+      • Memberikan rangkaian pertanyaan yang terstruktur (mulai dari perkenalan diri, pengalaman masa lalu, situasi kerja, hingga pertanyaan
+      teknis).
+      • Mengondisikan pengguna seperti menghadapi wawancara kerja sungguhan.
+  2. Menilai 3 Aspek Fundamental Komunikasi:
+      • Apa yang diucapkan (Konten/Struktur): Apakah alur cerita terstruktur (ada situasi, tindakan nyata, dan hasilnya)? Apakah jawaban
+      relevan dengan pertanyaannya?
+      • Bagaimana cara mengucapkannya (Delivery/Vokal): Apakah bicaranya terlalu cepat/lambat? Apakah banyak jeda macet atau kata pengisi
+      (filler words)? Apakah intonasinya hidup?
+      • Bahasa tubuh di depan kamera (Visual): Apakah kontak mata terjaga? Apakah posisi kepala stabil dan percaya diri?
+  3. Memberikan Actionable Feedback (Bukan Sekadar Angka):
+      • Tidak hanya memberi nilai (misal: 70/100), tetapi memberi tahu di mana salahnya dan bagaimana memperbaikinya.
+      • Contoh: Menunjukkan detik ke berapa jeda macet terjadi, kalimat mana yang terlalu panjang, dan bagian mana yang belum menyebutkan
+      hasil.
+  4. Mendeteksi Pola Masalah Berulang (Recurring Patterns):
+      • Melihat tren dari seluruh jawaban dalam satu sesi.
+      • Menunjukkan pertanyaan mana yang paling lemah dan kebiasaan buruk apa yang paling sering muncul sepanjang sesi.
+
+  ──────
+  4. Prinsip & Batasan Dasar Produk (Scope & Non-Goals)
+
+  Agar fokus produk tidak melenceng, proyek ini memegang prinsip dasar:
+
+  • Hanya untuk Latihan Mandiri (Bukan Alat Seleksi HRD):
+  Platform ini dirancang untuk mendidik dan melatih kandidat, bukan untuk menentukan seseorang diterima atau ditolak kerja oleh perusahaan.
+  • Menilai Cara Menyampaikan, Bukan Menilai Kebenaran Pengalaman:
+  Sistem menilai bagaimana kandidat menstrukturkan dan mengomunikasikan pengalamannya, bukan memvalidasi keaslian riwayat hidupnya.
+  • Privasi Data Pengguna:
+  Karena melibatkan rekaman wajah dan suara, data video mentah pengguna harus dijaga dengan ketat dan tidak disalahgunakan.
