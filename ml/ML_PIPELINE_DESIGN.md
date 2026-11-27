@@ -1,6 +1,6 @@
 # Rancangan Arsitektur & Pipeline Machine Learning V3 — Cakap (Opsi A, *Skew-Free* & *Measurement-First*)
 
-Dokumen ini adalah **Versi 3** arsitektur *end-to-end* **Cakap** berdasarkan [Latar_Belakang.txt](file:///C:/Projecto/Cakap_Final/Latar_Belakang.txt), dengan peningkatan metodologi evaluasi, perbaikan *training–serving skew*, dan pemisahan tegas antara **Pengukuran Langsung (*Direct Behavioral Measurements*)** vs **Skor Model ML**.
+Dokumen ini adalah **Versi 3** arsitektur *end-to-end* **Cakap** berdasarkan [Latar_Belakang.txt](Latar_Belakang.txt), dengan peningkatan metodologi evaluasi, perbaikan *training–serving skew*, dan pemisahan tegas antara **Pengukuran Langsung (*Direct Behavioral Measurements*)** vs **Skor Model ML**.
 
 ---
 
@@ -121,7 +121,7 @@ Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
 ## 5. Struktur Direktori Saat Ini (Sprint 1) & Ekspansi Sprint 2–4
 
 ```text
-Cakap_Final/
+Cakap/ml/
 ├── Latar_Belakang.txt
 ├── ML_PIPELINE_DESIGN.md            # Dokumen V3 ini
 ├── README.md

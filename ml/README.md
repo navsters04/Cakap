@@ -24,31 +24,16 @@ Dokumen desain lengkap tersedia di [ML_PIPELINE_DESIGN.md](ML_PIPELINE_DESIGN.md
 
 ---
 
-## Cara Push Sprint 1 ke GitHub (Branch `machine-learning`)
+## Cara Push Pembaruan ke GitHub (Branch `ml-tyan`)
 
-> Catatan: Nama branch di Git tidak boleh memakai spasi, jadi gunakan **`machine-learning`** (atau `machine_learning`).
+Jalankan di terminal PowerShell pada root repo `C:\Projecto\Cakap`:
 
-Jalankan di terminal PowerShell di folder `C:\Projecto\Cakap_Final`:
-
-**Opsi 1 — Jika repo GitHub sudah ada (sudah punya `main`, misalnya dari tim/backend):**
 ```powershell
-git init
-git remote add origin https://github.com/<USERNAME>/<REPO_NAME>.git
-git fetch origin
-git checkout -b machine-learning
-git add .
-git commit -m "feat(sprint-1): CREMA-D pipeline with held-out actor split, calibration, and skew fixes"
-git push -u origin machine-learning
-```
-
-**Opsi 2 — Jika repo GitHub masih kosong (baru dibuat):**
-```powershell
-git init
-git checkout -b machine-learning
-git add .
-git commit -m "feat(sprint-1): CREMA-D pipeline with held-out actor split, calibration, and skew fixes"
-git remote add origin https://github.com/<USERNAME>/<REPO_NAME>.git
-git push -u origin machine-learning
+cd C:\Projecto\Cakap
+git status
+git add ml/
+git commit -m "chore(ml): update Colab paths and links for ml/ subfolder on ml-tyan"
+git push origin ml-tyan
 ```
 
 ---
@@ -57,10 +42,10 @@ git push -u origin machine-learning
 
 1. Siapkan dataset **`CREMA-D`** lengkap (`VideoFlash/`, `AudioWAV/`, serta opsional `processedResults/summaryTable.csv` & `tabulatedVotes.csv`) di Google Drive pada path:
    `/MyDrive/Cakap_ML/data/raw/crema_d/`
-2. Buka **`notebooks_colab/01_extract_cremad_drive.ipynb`** di Google Colab, isi `GITHUB_REPO_URL`, lalu jalankan semua sel untuk menghasilkan:
+2. Buka **`ml/notebooks_colab/01_extract_cremad_drive.ipynb`** di Google Colab (sudah dikonfigurasi untuk clone `https://github.com/navsters04/Cakap.git` branch `ml-tyan` lalu masuk ke `/content/Cakap/ml`), dan jalankan semua sel untuk menghasilkan:
    `/MyDrive/Cakap_ML/data/processed/cremad_features.parquet`
-3. Buka **`notebooks_colab/02_train_eval_cremad.ipynb`** di Colab untuk menjalankan eksperimen Exp 1A–1D dengan held-out actor split, kalibrasi probabilitas, grafik evaluasi vs *human benchmark* (Cao et al., 2014), dan ekspor artefak ke `models/cremad_emotion/`.
-4. Untuk memverifikasi unit test di Google Colab:
+3. Buka **`ml/notebooks_colab/02_train_eval_cremad.ipynb`** di Colab untuk menjalankan eksperimen Exp 1A–1D dengan held-out actor split, kalibrasi probabilitas, grafik evaluasi vs *human benchmark* (Cao et al., 2014), dan ekspor artefak ke `ml/models/cremad_emotion/`.
+4. Untuk memverifikasi unit test di Google Colab (dari dalam folder `/content/Cakap/ml`):
    ```bash
    !pytest -v
    ```
