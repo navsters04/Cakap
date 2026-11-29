@@ -1,0 +1,105 @@
+:root {
+  /* Primary: Electric Blue */
+  --primary-10: #061E3E;
+  --primary-30: #0B3D80;
+  --primary-50: #1264D6;
+  --primary-70: #5B9AF2;
+  --primary-90: #D6E7FF;
+
+  /* Secondary: Cyan Toska */
+  --secondary-10: #042B33;
+  --secondary-30: #08697D;
+  --secondary-50: #0FB2D2;
+  --secondary-70: #63D2E8;
+  --secondary-90: #D9F6FC;
+
+  /* Accent: Warm Amber */
+  --accent-10: #3D1C02;
+  --accent-30: #A84E05;
+  --accent-50: #F7941D;
+  --accent-70: #FBB968;
+  --accent-90: #FEF0DD;
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+:root {
+  /* Font Family Utama */
+  --font-poppins: 'Poppins', sans-serif;
+
+  /* Font Weights */
+  --fw-bold: 700;
+  --fw-semibold: 600;
+  --fw-reguler: 400;
+
+  /* Skala Ukuran dari Figma (px) */
+  --fs-display-1: 62px;
+  --fs-display-2: 54px;
+  --fs-heading-1: 48px;
+  --fs-heading-2: 42px;
+  --fs-heading-3: 38px;
+  --fs-heading-4: 32px;
+  --fs-heading-5: 25px;
+  --fs-heading-6: 20px;
+  --fs-body-1: 16px;
+  --fs-body-2: 14px;
+  --fs-body-3: 12px;
+  --fs-caption-1: 12px;
+  --fs-caption-2: 11px;
+}
+
+/* ================= DISPLAY ================= */
+.display-1-bold     { font-family: var(--font-poppins); font-size: 62px; font-weight: 700; line-height: normal; }
+.display-1-semibold { font-family: var(--font-poppins); font-size: 62px; font-weight: 600; line-height: normal; }
+.display-1-reguler  { font-family: var(--font-poppins); font-size: 62px; font-weight: 400; line-height: normal; }
+
+.display-2-bold     { font-family: var(--font-poppins); font-size: 54px; font-weight: 700; line-height: normal; }
+.display-2-semibold { font-family: var(--font-poppins); font-size: 54px; font-weight: 600; line-height: normal; }
+.display-2-reguler  { font-family: var(--font-poppins); font-size: 54px; font-weight: 400; line-height: normal; }
+
+/* ================= HEADING ================= */
+.heading-1-bold     { font-family: var(--font-poppins); font-size: 48px; font-weight: 700; line-height: normal; }
+.heading-1-semibold { font-family: var(--font-poppins); font-size: 48px; font-weight: 600; line-height: normal; }
+.heading-1-reguler  { font-family: var(--font-poppins); font-size: 48px; font-weight: 400; line-height: normal; }
+
+.heading-2-bold     { font-family: var(--font-poppins); font-size: 42px; font-weight: 700; line-height: normal; }
+.heading-2-semibold { font-family: var(--font-poppins); font-size: 42px; font-weight: 600; line-height: normal; }
+.heading-2-reguler  { font-family: var(--font-poppins); font-size: 42px; font-weight: 400; line-height: normal; }
+
+.heading-3-bold     { font-family: var(--font-poppins); font-size: 38px; font-weight: 700; line-height: normal; }
+.heading-3-semibold { font-family: var(--font-poppins); font-size: 38px; font-weight: 600; line-height: normal; }
+.heading-3-reguler  { font-family: var(--font-poppins); font-size: 38px; font-weight: 400; line-height: normal; }
+
+.heading-4-bold     { font-family: var(--font-poppins); font-size: 32px; font-weight: 700; line-height: normal; }
+.heading-4-semibold { font-family: var(--font-poppins); font-size: 32px; font-weight: 600; line-height: normal; }
+.heading-4-reguler  { font-family: var(--font-poppins); font-size: 32px; font-weight: 400; line-height: normal; }
+
+.heading-5-bold     { font-family: var(--font-poppins); font-size: 25px; font-weight: 700; line-height: normal; }
+.heading-5-semibold { font-family: var(--font-poppins); font-size: 25px; font-weight: 600; line-height: normal; }
+.heading-5-reguler  { font-family: var(--font-poppins); font-size: 25px; font-weight: 400; line-height: normal; }
+
+.heading-6-bold     { font-family: var(--font-poppins); font-size: 20px; font-weight: 700; line-height: normal; }
+.heading-6-semibold { font-family: var(--font-poppins); font-size: 20px; font-weight: 600; line-height: normal; }
+.heading-6-reguler  { font-family: var(--font-poppins); font-size: 20px; font-weight: 400; line-height: normal; }
+
+/* ================= BODY ================= */
+.body-1-bold        { font-family: var(--font-poppins); font-size: 16px; font-weight: 700; line-height: normal; }
+.body-1-semibold    { font-family: var(--font-poppins); font-size: 16px; font-weight: 600; line-height: normal; }
+.body-1-reguler     { font-family: var(--font-poppins); font-size: 16px; font-weight: 400; line-height: normal; }
+
+.body-2-bold        { font-family: var(--font-poppins); font-size: 14px; font-weight: 700; line-height: normal; }
+.body-2-semibold    { font-family: var(--font-poppins); font-size: 14px; font-weight: 600; line-height: normal; }
+.body-2-reguler     { font-family: var(--font-poppins); font-size: 14px; font-weight: 400; line-height: normal; }
+
+.body-3-bold        { font-family: var(--font-poppins); font-size: 12px; font-weight: 700; line-height: normal; }
+.body-3-semibold    { font-family: var(--font-poppins); font-size: 12px; font-weight: 600; line-height: normal; }
+.body-3-reguler     { font-family: var(--font-poppins); font-size: 12px; font-weight: 400; line-height: normal; }
+
+/* ================= CAPTION ================= */
+.caption-1-bold     { font-family: var(--font-poppins); font-size: 12px; font-weight: 700; line-height: normal; }
+.caption-1-semibold { font-family: var(--font-poppins); font-size: 12px; font-weight: 600; line-height: normal; }
+.caption-1-reguler  { font-family: var(--font-poppins); font-size: 12px; font-weight: 400; line-height: normal; }
+
+.caption-2-bold     { font-family: var(--font-poppins); font-size: 11px; font-weight: 700; line-height: normal; }
+.caption-2-semibold { font-family: var(--font-poppins); font-size: 11px; font-weight: 600; line-height: normal; }
+.caption-2-reguler  { font-family: var(--font-poppins); font-size: 11px; font-weight: 400; line-height: normal; }
+}
