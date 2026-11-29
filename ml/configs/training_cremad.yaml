@@ -38,19 +38,18 @@ param_grids:
   svc_rbf:
     - {"clf__C": 1.0, "clf__gamma": "scale"}
     - {"clf__C": 5.0, "clf__gamma": "scale"}
-    - {"clf__C": 2.0, "clf__gamma": 0.01}
   random_forest:
-    - {"clf__n_estimators": 300, "clf__max_depth": null, "clf__min_samples_leaf": 2}
-    - {"clf__n_estimators": 400, "clf__max_depth": 16, "clf__min_samples_leaf": 3}
+    - {"clf__n_estimators": 250, "clf__max_depth": null, "clf__min_samples_leaf": 2}
+    - {"clf__n_estimators": 250, "clf__max_depth": 16, "clf__min_samples_leaf": 3}
   lightgbm:
-    - {"clf__n_estimators": 300, "clf__learning_rate": 0.05, "clf__num_leaves": 31}
-    - {"clf__n_estimators": 400, "clf__learning_rate": 0.03, "clf__num_leaves": 15}
+    - {"clf__n_estimators": 250, "clf__learning_rate": 0.05, "clf__num_leaves": 31}
+    - {"clf__n_estimators": 300, "clf__learning_rate": 0.03, "clf__num_leaves": 15}
   xgboost:
-    - {"clf__n_estimators": 300, "clf__learning_rate": 0.05, "clf__max_depth": 4}
-    - {"clf__n_estimators": 400, "clf__learning_rate": 0.03, "clf__max_depth": 6}
+    - {"clf__n_estimators": 250, "clf__learning_rate": 0.05, "clf__max_depth": 4}
+    - {"clf__n_estimators": 300, "clf__learning_rate": 0.03, "clf__max_depth": 6}
   catboost:
-    - {"clf__iterations": 400, "clf__learning_rate": 0.05, "clf__depth": 5}
-    - {"clf__iterations": 500, "clf__learning_rate": 0.03, "clf__depth": 6}
+    - {"clf__iterations": 300, "clf__learning_rate": 0.05, "clf__depth": 5}
+    - {"clf__iterations": 350, "clf__learning_rate": 0.03, "clf__depth": 6}
 
 fusion:
   late_fusion_weight_grid_step: 0.05

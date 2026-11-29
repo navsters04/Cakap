@@ -4,7 +4,43 @@ Dokumen ini adalah **Versi 3** arsitektur *end-to-end* **Cakap** berdasarkan [La
 
 ---
 
-## 1. Pemisahan Tegas 3 Lapis Peran (Prinsip Inti V3)
+## 1. Flowchart Sederhana Alur Pipeline Penuh (Rancangan Utuh)
+
+Flowchart di bawah menggambarkan alur lengkap sistem **Cakap** pada rancangan penuh (dari awal user menjawab hingga keluar laporan evaluasi akhir):
+
+```mermaid
+flowchart TD
+    START["1. Kalibrasi Awal (3-5 Detik): Tatap Kamera lalu Tatap Tengah Layar Soal"] --> INPUT["2. Input User: Video Jawaban (.mp4/.webm) + Soal & Tipe Pertanyaan (Intro/STAR/Teknis)"]
+    INPUT --> SPLIT["3. Pre-processing (FFmpeg): Pecah Video (10 FPS) & Audio (16kHz WAV)"]
+
+    SPLIT --> EXT_VIS["4A. Ekstraksi Visual: MediaPipe (Ekspresi Wajah, Gerak Kepala, Arah Tatapan)"]
+    SPLIT --> EXT_AUD["4B. Ekstraksi Audio: Silero VAD (Jeda Diam) + openSMILE (Nada/Intonasi Suara)"]
+    SPLIT --> EXT_TXT["4C. Ekstraksi Teks: faster-whisper (Transkrip Indonesia + Waktu Kata)"]
+
+    EXT_VIS --> M_DIRECT["5A. Pengukuran Langsung (Aturan): Eye Contact Terkalibrasi, Head Jitter, Jeda Macet, WPM & Filler"]
+    EXT_AUD --> M_DIRECT
+    EXT_TXT --> M_DIRECT
+
+    EXT_VIS --> M1["5B. Model 1 Classical ML (CREMA-D): Deteksi Suasana Ekspresi Wajah & Suara"]
+    EXT_AUD --> M1
+
+    EXT_VIS --> M2["5C. Model 2 Classical ML (RecruitView): Skor Ringkasan Delivery & Kepercayaan Diri"]
+    EXT_AUD --> M2
+
+    EXT_TXT --> M_CONTENT["5D. Evaluasi Konten: Rubrik per Soal + LLM (Ollama/Free API) Cek Relevansi, Teknis, & STAR"]
+
+    M_DIRECT --> MERGE["6. Penggabung Hasil & Pembuat Saran (Feedback Merger)"]
+    M1 --> MERGE
+    M2 --> MERGE
+    M_CONTENT --> MERGE
+
+    MERGE --> OUT1["7A. Output Per Jawaban: Skor 3 Pilar (Konten, Vokal, Visual) + Detik Kejadian + Saran Konkret"]
+    OUT1 --> OUT2["7B. Output Akhir Sesi (4-6 Soal): Pola Masalah Berulang & Pertanyaan Terlemah"]
+```
+
+---
+
+## 2. Pemisahan Tegas 3 Lapis Peran (Prinsip Inti V3)
 
 Agar produk Cakap jujur, *actionable*, dan selaras dengan syarat akademik mata kuliah ML, arsitektur dibagi menjadi 3 lapis yang tidak saling tumpang tindih:
 
@@ -16,11 +52,11 @@ Agar produk Cakap jujur, *actionable*, dan selaras dengan syarat akademik mata k
 
 ---
 
-## 2. Arsitektur End-to-End (Inference Flow V3)
+## 3. Arsitektur Teknis Detail (Inference Flow V3)
 
 ```mermaid
 flowchart TD
-    CAL["Pre-Session 3-5s Calibration: Tatap Lensa Kamera -> Tatap Tengah Layar Soal"] --> IN["Input User: Video Jawaban (.mp4/.webm) + question_id + question_type"]
+    CAL["Pre-Session 3-5s Calibration: Tatap Lensa Kamera lalu Tatap Tengah Layar Soal"] --> IN["Input User: Video Jawaban (.mp4/.webm) + question_id + question_type"]
     IN --> PREP["Pre-processing (FFmpeg): Video 10 FPS (480px) + Audio 16kHz Mono WAV"]
 
     %% Shared Extractors (Run Once)
@@ -41,7 +77,7 @@ flowchart TD
     VAD --> WIN_AGG
     WIN_AGG -->|"Speech >= 1.5s & >= 40%"| M1_FUS["Model 1 Calibrated Fusion (CREMA-D, no abs pose)"]
     WIN_AGG -->|"Speech < 1.5s (Hening)"| M1_VIS["Model 1A Calibrated Visual-Only Fallback"]
-    M1_FUS --> SMOOTH["Temporal Smoothing (3-Window Avg) + Neutral Margin (tau=0.45) -> Insight Sekunder"]
+    M1_FUS --> SMOOTH["Temporal Smoothing (3-Window Avg) + Neutral Margin (tau=0.45): Insight Sekunder"]
     M1_VIS --> SMOOTH
 
     %% Lapis 2: Model 2 RecruitView (Summary Score)
@@ -67,7 +103,7 @@ flowchart TD
 
 ---
 
-## 3. Detail Sprint 1 (`CREMA-D` — Perbaikan *Skew* & Metodologi Ketat)
+## 4. Detail Sprint 1 (`CREMA-D` — Perbaikan *Skew* & Metodologi Ketat)
 
 Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
 
@@ -88,9 +124,9 @@ Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
 
 ---
 
-## 4. Rancangan Sprint 2–4 (Peningkatan V3)
+## 5. Rancangan Sprint 2–4 (Peningkatan V3)
 
-### 4.1 Sprint 2 — Kalibrasi Kamera & Model 2 (`RecruitView`)
+### 5.1 Sprint 2 — Kalibrasi Kamera & Model 2 (`RecruitView`)
 - **Kalibrasi Kamera-vs-Layar (3–5 detik di awal sesi):** Kandidat diminta melihat lensa kamera (2 detik) lalu melihat tengah layar tempat pertanyaan tampil (2 detik). `eye_contact` dan `look_down_ratio` didefinisikan sebagai deviasi dari rentang kalibrasi user sendiri (mencegah membaca soal di layar laptop dianggap membaca contekan).
 - **Kunci Ekstraktor Gaze (Tanpa "Opsional"):** Pilih **satu** standar sejak awal (misal **MediaPipe Iris/Blendshapes** agar ringan di CPU, atau **`L2CS-Net`** wajib di Colab + inference) dan kunci di `feature_schema.json`.
 - **Validasi Baseline & Lisensi `RecruitView`:**
@@ -98,7 +134,7 @@ Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
   - Wajib bandingkan model tree (`LightGBM`/`XGBoost`) melawan **`DummyRegressor`** dan **`Ridge` (5 fitur buatan tangan)**. Jika peningkatannya tipis, pilih model sederhana yang lebih jujur.
   - Sajikan skor `RecruitView` sebagai **persentil/ranking relatif terhadap pool data** (*indeks ringkasan kasar*), bukan klaim skor absolut.
 
-### 4.2 Sprint 3–4 — Filler *Acoustic-First*, Rubrik per `question_id`, & Privasi UU PDP
+### 5.2 Sprint 3–4 — Filler *Acoustic-First*, Rubrik per `question_id`, & Privasi UU PDP
 - **STT & Acoustic-First Filler Detector:**
   - Isi `initial_prompt` `faster-whisper` dengan contoh gumaman alami Bahasa Indonesia (misal `"Eh, jadi, emm, anu, menurut saya..."`) agar disfluency lebih sering dipertahankan.
   - Jadikan **deteksi akustik** sebagai jalur utama: segmen suara aktif `Silero VAD` yang tidak menghasilkan kata pada `word_timestamps` Whisper + vokal datar memanjang (`low pitch variance`).
@@ -118,7 +154,7 @@ Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
 
 ---
 
-## 5. Struktur Direktori Saat Ini (Sprint 1) & Ekspansi Sprint 2–4
+## 6. Struktur Direktori Saat Ini (Sprint 1) & Ekspansi Sprint 2–4
 
 ```text
 Cakap/ml/

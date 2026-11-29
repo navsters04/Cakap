@@ -19,8 +19,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import LabelEncoder, RobustScaler
+from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.svm import SVC
+from sklearn.utils.class_weight import compute_sample_weight
 
 from src.extractors.feature_aggregator import smooth_window_predictions
 
@@ -334,11 +335,11 @@ def build_classical_estimator(
         pipe = Pipeline(
             [
                 ("imputer", SimpleImputer(strategy="median")),
-                ("scaler", RobustScaler()),
+                ("scaler", StandardScaler()),
                 (
                     "clf",
                     LogisticRegression(
-                        max_iter=2000,
+                        max_iter=5000,
                         class_weight="balanced",
                         random_state=random_state,
                     ),
@@ -349,12 +350,13 @@ def build_classical_estimator(
         pipe = Pipeline(
             [
                 ("imputer", SimpleImputer(strategy="median")),
-                ("scaler", RobustScaler()),
+                ("scaler", StandardScaler()),
                 (
                     "clf",
                     SVC(
                         kernel="rbf",
                         C=2.0,
+                        cache_size=1000,
                         probability=True,
                         class_weight="balanced",
                         random_state=random_state,
@@ -369,7 +371,7 @@ def build_classical_estimator(
                 (
                     "clf",
                     RandomForestClassifier(
-                        n_estimators=400,
+                        n_estimators=250,
                         min_samples_leaf=2,
                         class_weight="balanced",
                         n_jobs=-1,
@@ -387,7 +389,7 @@ def build_classical_estimator(
                 (
                     "clf",
                     LGBMClassifier(
-                        n_estimators=400,
+                        n_estimators=250,
                         learning_rate=0.05,
                         num_leaves=31,
                         subsample_for_bin=50000,
@@ -408,11 +410,12 @@ def build_classical_estimator(
                 (
                     "clf",
                     XGBClassifier(
-                        n_estimators=400,
+                        n_estimators=250,
                         learning_rate=0.05,
                         max_depth=5,
                         subsample=0.8,
                         colsample_bytree=0.8,
+                        tree_method="hist",
                         eval_metric="mlogloss",
                         random_state=random_state,
                         n_jobs=-1,
@@ -429,10 +432,11 @@ def build_classical_estimator(
                 (
                     "clf",
                     CatBoostClassifier(
-                        iterations=500,
+                        iterations=300,
                         learning_rate=0.05,
                         depth=6,
                         auto_class_weights="Balanced",
+                        thread_count=-1,
                         random_seed=random_state,
                         verbose=0,
                     ),
@@ -465,12 +469,28 @@ def _compute_classification_metrics(
     }
 
 
+def _fit_pipeline_balanced(
+    est: Pipeline,
+    X: np.ndarray,
+    y: np.ndarray,
+    model_name: str,
+) -> Pipeline:
+    """Fit pipeline, passing balanced sample weights for estimators without class_weight."""
+    if model_name == "xgboost":
+        sw = compute_sample_weight("balanced", y)
+        est.fit(X, y, clf__sample_weight=sw)
+    else:
+        est.fit(X, y)
+    return est
+
+
 def _fit_calibrated_model(
     base_est: Pipeline,
     X: np.ndarray,
     y: np.ndarray,
     splits: Sequence[tuple[np.ndarray, np.ndarray]],
     method: str = "sigmoid",
+    model_name: str = "",
 ) -> CalibratedClassifierCV | Pipeline:
     """Wrap estimator in CalibratedClassifierCV across speaker-grouped splits when valid."""
     n_classes = int(np.max(y) + 1)
@@ -489,8 +509,7 @@ def _fit_calibrated_model(
         return cal
 
     fallback = clone(base_est)
-    fallback.fit(X, y)
-    return fallback
+    return _fit_pipeline_balanced(fallback, X, y, model_name=model_name)
 
 
 def _run_tuned_cv_for_modality(
@@ -526,7 +545,7 @@ def _run_tuned_cv_for_modality(
             oof_probs = np.zeros((len(y_dev), len(class_names)), dtype=np.float64)
             for tr_idx, va_idx in dev_splits:
                 est = clone(base_est)
-                est.fit(X_dev[tr_idx], y_dev[tr_idx])
+                _fit_pipeline_balanced(est, X_dev[tr_idx], y_dev[tr_idx], model_name=model_name)
                 oof_probs[va_idx] = est.predict_proba(X_dev[va_idx])
 
             metrics = _compute_classification_metrics(
@@ -560,17 +579,24 @@ def _run_tuned_cv_for_modality(
                 inner_gkf.split(X_dev[tr_idx], y_dev[tr_idx], groups=groups_dev[tr_idx])
             )
             cal_fold = _fit_calibrated_model(
-                best_est, X_dev[tr_idx], y_dev[tr_idx], inner_splits, method=calibration_method
+                best_est,
+                X_dev[tr_idx],
+                y_dev[tr_idx],
+                inner_splits,
+                method=calibration_method,
+                model_name=best_model_name,
             )
         else:
-            cal_fold = clone(best_est).fit(X_dev[tr_idx], y_dev[tr_idx])
+            cal_fold = _fit_pipeline_balanced(
+                clone(best_est), X_dev[tr_idx], y_dev[tr_idx], model_name=best_model_name
+            )
         oof_cal_probs[va_idx] = cal_fold.predict_proba(X_dev[va_idx])
 
     calibrated_oof_metrics = _compute_classification_metrics(
         y_dev, np.argmax(oof_cal_probs, axis=1), class_names
     )
     final_calibrated_model = _fit_calibrated_model(
-        best_est, X_dev, y_dev, dev_splits, method=calibration_method
+        best_est, X_dev, y_dev, dev_splits, method=calibration_method, model_name=best_model_name
     )
 
     return {
@@ -984,7 +1010,7 @@ def load_cremad_bundle(model_dir: str | Path) -> dict[str, Any]:
     with (src / "feature_schema.json").open("r", encoding="utf-8") as handle:
         schema = json.load(handle)
 
-    return {
+    bundle: dict[str, Any] = {
         "label_encoder": joblib.load(src / "label_encoder.joblib"),
         "classes": schema["classes"],
         "feature_schema": schema["feature_schema"],
@@ -994,6 +1020,11 @@ def load_cremad_bundle(model_dir: str | Path) -> dict[str, Any]:
         "early_fusion_model": joblib.load(src / "early_fusion_model.joblib"),
         "late_fusion_meta_model": joblib.load(src / "late_fusion_meta_model.joblib"),
     }
+    metrics_path = src / "metrics_summary.json"
+    if metrics_path.exists():
+        with metrics_path.open("r", encoding="utf-8") as handle:
+            bundle["metrics_summary"] = json.load(handle)
+    return bundle
 
 
 def _safe_float(val: Any) -> float:
