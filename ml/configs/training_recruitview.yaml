@@ -1,0 +1,66 @@
+dataset:
+  repo_id: "AI4A-lab/RecruitView"
+  license: "CC BY-NC 4.0"
+  target_cols:
+    - "Speaking Skills"
+    - "Confidence Score"
+    - "Facial Expression"
+    - "Overall Performance"
+  optional_inspection_targets:
+    - "Interview Score"
+    - "Answer Score"
+  min_face_detected_ratio: 0.4
+  require_audio_valid: true
+
+extraction:
+  checkpoint_every: 100
+  locked_gaze_extractor: "mediapipe_iris_blendshapes"
+  include_gaze_landmarks: true
+  temporal_thirds_cols:
+    - "bs_mouthSmile_avg"
+    - "bs_browDown_avg"
+    - "bs_eyeBlink_avg"
+    - "gaze_iris_h"
+    - "gaze_iris_v"
+    - "yaw_deg"
+    - "pitch_deg"
+
+cv:
+  heldout_test_size: 0.18
+  n_splits: 5
+  group_col: "user_no"
+  random_state: 42
+
+baselines:
+  min_spearman_gain_over_ridge: 0.03
+  handcrafted_5_features:
+    - "active_speech_ratio"
+    - "long_pause_per_min"
+    - "head_jitter_rms"
+    - "vis_bs_mouthSmile_avg_mean"
+    - "egemaps_F0semitoneFrom27_5Hz_sma3nz_stddevNorm"
+
+models:
+  - "ridge"
+  - "random_forest"
+  - "lightgbm"
+  - "xgboost"
+
+param_grids:
+  ridge:
+    - {"reg__alpha": 1.0}
+    - {"reg__alpha": 10.0}
+    - {"reg__alpha": 50.0}
+  random_forest:
+    - {"reg__n_estimators": 200, "reg__max_depth": 10, "reg__min_samples_leaf": 3}
+    - {"reg__n_estimators": 250, "reg__max_depth": 16, "reg__min_samples_leaf": 5}
+  lightgbm:
+    - {"reg__n_estimators": 200, "reg__learning_rate": 0.03, "reg__num_leaves": 15, "reg__min_child_samples": 15}
+    - {"reg__n_estimators": 250, "reg__learning_rate": 0.05, "reg__num_leaves": 31, "reg__min_child_samples": 20}
+  xgboost:
+    - {"reg__n_estimators": 200, "reg__learning_rate": 0.03, "reg__max_depth": 4, "reg__subsample": 0.8}
+    - {"reg__n_estimators": 250, "reg__learning_rate": 0.05, "reg__max_depth": 5, "reg__subsample": 0.8}
+
+interpretability:
+  shap_max_samples: 250
+  top_k_features: 15

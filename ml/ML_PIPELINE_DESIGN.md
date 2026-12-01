@@ -278,13 +278,13 @@ Seluruh kode Sprint 1 telah diimplementasikan, diekstraksi (`7.442` klip), serta
 
 ## 6. Rancangan Sprint 2–4 (Peningkatan V3)
 
-### 6.1 Sprint 2 — Kalibrasi Kamera & Model 2 (`RecruitView`)
-- **Kalibrasi Kamera-vs-Layar (3–5 detik di awal sesi):** Kandidat diminta melihat lensa kamera (2 detik) lalu melihat tengah layar tempat pertanyaan tampil (2 detik). `eye_contact` dan `look_down_ratio` didefinisikan sebagai deviasi dari rentang kalibrasi user sendiri (mencegah membaca soal di layar laptop dianggap membaca contekan).
-- **Kunci Ekstraktor Gaze (Tanpa "Opsional"):** Pilih **satu** standar sejak awal (misal **MediaPipe Iris/Blendshapes** agar ringan di CPU, atau **`L2CS-Net`** wajib di Colab + inference) dan kunci di `feature_schema.json`.
-- **Validasi Baseline & Lisensi `RecruitView`:**
-  - Verifikasi langsung nama kolom `metadata.jsonl`, bahasa, dan lisensi **CC BY-NC 4.0 (riset non-komersial)** di Google Colab sebelum training.
-  - Wajib bandingkan model tree (`LightGBM`/`XGBoost`) melawan **`DummyRegressor`** dan **`Ridge` (5 fitur buatan tangan)**. Jika peningkatannya tipis, pilih model sederhana yang lebih jujur.
-  - Sajikan skor `RecruitView` sebagai **persentil/ranking relatif terhadap pool data** (*indeks ringkasan kasar*), bukan klaim skor absolut.
+### 6.1 Sprint 2 — Kalibrasi Kamera & Model 2 (`RecruitView`) *(Kode & Notebook Siap Uji)*
+- **Kunci Ekstraktor Gaze (`mediapipe_iris_blendshapes`):** Memakai **MediaPipe Iris (`landmarks 468 & 473`) + Eye Blendshapes + Pose** (`include_gaze_landmarks=True` di `src/extractors/visual_mediapipe.py`) sehingga ringan di CPU dan berbagi 1 *pass* dengan Sprint 1.
+- **Kalibrasi Kamera-vs-Layar (`src/extractors/gaze_calibration.py`):** Menangkap jangkar tatapan lensa kamera vs tengah layar soal dalam 3–5 detik awal sesi (`fit_camera_screen_calibration`), lalu mengevaluasi `calibrated_eye_contact_ratio`, `look_down_ratio`, serta `off_screen_segments` bertimestamp (`evaluate_calibrated_eye_contact`) tanpa salah mengira membaca soal sebagai kecurangan.
+- **Validasi Baseline, Target Delivery, & Lisensi `RecruitView`:**
+  - Dataset gated **`AI4A-lab/RecruitView`** (lisensi riset non-komersial **CC BY-NC 4.0**) diaudit skema `metadata.jsonl`-nya langsung pada Notebook `03_extract_recruitview_drive.ipynb` (sekaligus ekspor sampel `recruitview_sample_features.parquet` untuk uji *domain shift* Model 1).
+  - Target prioritas fokus pada penyampaian: **`Speaking Skills`**, **`Confidence Score`**, **`Facial Expression`**, dan **`Overall Performance`**.
+  - Di Notebook `04_train_eval_recruitview.ipynb` (`GroupKFold` by `user_no`), model (`Ridge Full`, `RandomForest`, `LightGBM`, `XGBoost`) **wajib diuji melawan `DummyRegressor` dan `Ridge` (5 fitur buatan tangan)**. Jika kenaikan Spearman $\rho$ terhadap `Ridge` 5 fitur `< 0,03`, model sederhana `Ridge` dipilih secara otomatis; hasilnya disajikan sebagai **persentil relatif (`0–100`)** terhadap pool latihan (`relative_percentile_index_only`), dilengkapi **`Grouped TreeSHAP`** tingkat ringkasan.
 
 ### 6.2 Sprint 3–4 — Filler *Acoustic-First*, Rubrik per `question_id`, & Privasi UU PDP
 - **STT & Acoustic-First Filler Detector:**
@@ -306,7 +306,7 @@ Seluruh kode Sprint 1 telah diimplementasikan, diekstraksi (`7.442` klip), serta
 
 ---
 
-## 7. Struktur Direktori Saat Ini (Sprint 1) & Ekspansi Sprint 2–4
+## 7. Struktur Direktori Saat Ini (Sprint 1 & 2) & Ekspansi Sprint 3–4
 
 ```text
 Cakap/ml/
@@ -316,22 +316,30 @@ Cakap/ml/
 ├── requirements_colab.txt
 ├── requirements_app.txt
 ├── configs/
-│   ├── extractors.yaml              # FPS=10, VAD min 1.5s (40%), RMS norm, default late_fusion_stacking, smoothing=3
+│   ├── extractors.yaml              # FPS=10, VAD min 1.5s (40%), RMS norm, locked mediapipe_iris_blendshapes, calibration
 │   ├── training_cremad.yaml         # Held-out 16%, 5-fold GroupKFold, param_grids, sigmoid cal
-│   └── [Sprint 2-4: training_recruitview.yaml, rubrics.yaml]
+│   ├── training_recruitview.yaml    # Target delivery, GroupKFold by user_no, Dummy & Ridge-5 baselines, SHAP
+│   └── [Sprint 3-4: rubrics.yaml]
 ├── notebooks_colab/
 │   ├── 01_extract_cremad_drive.ipynb
 │   ├── 02_train_eval_cremad.ipynb
-│   └── [Sprint 2: 03_extract_recruitview_drive.ipynb, 04_train_eval_recruitview.ipynb]
+│   ├── 03_extract_recruitview_drive.ipynb
+│   └── 04_train_eval_recruitview.ipynb
 ├── src/
 │   ├── utils/config.py
 │   ├── preprocessing/media_splitter.py
 │   ├── extractors/
-│   │   ├── visual_mediapipe.py
+│   │   ├── visual_mediapipe.py      # 478 landmarks, symmetric blendshapes, relative pose, optional iris gaze
+│   │   ├── gaze_calibration.py      # Pre-session camera-vs-screen calibration & off-screen segments
 │   │   ├── audio_opensmile.py       # Silero VAD + RMS normalization + openSMILE eGeMAPS
-│   │   └── feature_aggregator.py    # Clip aggregation + sliding windows + temporal smoothing
+│   │   └── feature_aggregator.py    # Clip aggregation, temporal thirds deltas, sliding windows, smoothing
 │   └── training/
-│       └── cremad_pipeline.py       # Held-out split, tuning, CalibratedClassifierCV, domain shift
-├── models/cremad_emotion/           # Terisi 7 artefak skenario 'all' (.joblib diabaikan .gitignore)
-└── tests/test_cremad_pipeline.py
+│       ├── cremad_pipeline.py       # Held-out split, tuning, CalibratedClassifierCV, domain shift
+│       └── recruitview_pipeline.py  # RecruitView HF/EDA, locked gaze extraction, baselines, TreeSHAP, percentiles
+├── models/
+│   ├── cremad_emotion/              # Terisi 7 artefak skenario 'all' (.joblib diabaikan .gitignore)
+│   └── recruitview_evaluator/       # Siap menampung artefak Sprint 2
+└── tests/
+    ├── test_cremad_pipeline.py
+    └── test_recruitview_pipeline.py
 ```
