@@ -28,4 +28,5 @@ sliding_window:
   temporal_smoothing_windows: 3
 
 emotion_calibration:
+  default_fusion_mode: "late_fusion_stacking"
   neutral_margin_tau: 0.45

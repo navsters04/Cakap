@@ -6,37 +6,50 @@ Dokumen ini adalah **Versi 3** arsitektur *end-to-end* **Cakap** berdasarkan [La
 
 ## 1. Flowchart Sederhana Alur Pipeline Penuh (Rancangan Utuh)
 
-Flowchart di bawah menggambarkan alur lengkap sistem **Cakap** pada rancangan penuh (dari awal user menjawab hingga keluar laporan evaluasi akhir):
+Flowchart di bawah menggambarkan alur lengkap sistem **Cakap** pada rancangan penuh (dari tahap **Config & Setup**, kalibrasi awal, input jawaban user, hingga keluar laporan evaluasi akhir):
 
 ```mermaid
 flowchart TD
-    START["1. Kalibrasi Awal (3-5 Detik): Tatap Kamera lalu Tatap Tengah Layar Soal"] --> INPUT["2. Input User: Video Jawaban (.mp4/.webm) + Soal & Tipe Pertanyaan (Intro/STAR/Teknis)"]
-    INPUT --> SPLIT["3. Pre-processing (FFmpeg): Pecah Video (10 FPS) & Audio (16kHz WAV)"]
+    subgraph S0["0. Config dan Setup Sistem"]
+        CFG["0A. Config: File YAML & Schema"]
+        SETUP["0B. Setup: Dependencies, Pretrained Tools, Model .joblib & LLM"]
+        CFG --> SETUP
+    end
 
-    SPLIT --> EXT_VIS["4A. Ekstraksi Visual: MediaPipe (Ekspresi Wajah, Gerak Kepala, Arah Tatapan)"]
-    SPLIT --> EXT_AUD["4B. Ekstraksi Audio: Silero VAD (Jeda Diam) + openSMILE (Nada/Intonasi Suara)"]
-    SPLIT --> EXT_TXT["4C. Ekstraksi Teks: faster-whisper (Transkrip Indonesia + Waktu Kata)"]
+    SETUP --> S1["1. Kalibrasi Awal (3-5 Detik): Kamera vs Tengah Layar"]
+    S1 --> S2["2. Input User: Video Jawaban + Soal & Tipe Pertanyaan"]
+    S2 --> S3["3. Pre-processing (FFmpeg): Video 10 FPS & Audio 16kHz WAV"]
 
-    EXT_VIS --> M_DIRECT["5A. Pengukuran Langsung (Aturan): Eye Contact Terkalibrasi, Head Jitter, Jeda Macet, WPM & Filler"]
-    EXT_AUD --> M_DIRECT
-    EXT_TXT --> M_DIRECT
+    S3 --> E1["4A. Visual: MediaPipe (Wajah, Kepala, Gaze)"]
+    S3 --> E2["4B. Audio: Silero VAD & openSMILE"]
+    S3 --> E3["4C. Teks: faster-whisper (Transkrip ID)"]
 
-    EXT_VIS --> M1["5B. Model 1 Classical ML (CREMA-D): Deteksi Suasana Ekspresi Wajah & Suara"]
-    EXT_AUD --> M1
+    E1 --> BUS(["Kumpulan Fitur Multimodal & Transkrip"])
+    E2 --> BUS
+    E3 --> BUS
 
-    EXT_VIS --> M2["5C. Model 2 Classical ML (RecruitView): Skor Ringkasan Delivery & Kepercayaan Diri"]
-    EXT_AUD --> M2
+    BUS -->|"Vis + Aud + Txt"| A1["5A. Pengukuran Langsung: Eye Contact, Jitter, Jeda, WPM, Filler"]
+    BUS -->|"Vis + Aud"| A2["5B. Model 1 CREMA-D (Terlatih): Late Fusion Stacking (LogReg+XGBoost) / Visual Fallback"]
+    BUS -->|"Vis + Aud"| A3["5C. Model 2 (RecruitView - Sprint 2): Skor Ringkasan Delivery"]
+    BUS -->|"Txt + Rubrik"| A4["5D. Evaluasi Konten (Sprint 3): Rubrik Soal + LLM (Ollama/API)"]
 
-    EXT_TXT --> M_CONTENT["5D. Evaluasi Konten: Rubrik per Soal + LLM (Ollama/Free API) Cek Relevansi, Teknis, & STAR"]
+    A1 --> M["6. Penggabung Hasil (Feedback Merger)"]
+    A2 --> M
+    A3 --> M
+    A4 --> M
 
-    M_DIRECT --> MERGE["6. Penggabung Hasil & Pembuat Saran (Feedback Merger)"]
-    M1 --> MERGE
-    M2 --> MERGE
-    M_CONTENT --> MERGE
-
-    MERGE --> OUT1["7A. Output Per Jawaban: Skor 3 Pilar (Konten, Vokal, Visual) + Detik Kejadian + Saran Konkret"]
-    OUT1 --> OUT2["7B. Output Akhir Sesi (4-6 Soal): Pola Masalah Berulang & Pertanyaan Terlemah"]
+    M --> O1["7A. Output Per Jawaban: Skor 3 Pilar, Timestamp & Saran Konkret"]
+    O1 --> O2["7B. Output Akhir Sesi (4-6 Soal): Pola Berulang & Soal Terlemah"]
 ```
+
+### Pemetaan `Config` & `Setup` pada Project Cakap ML
+- **Config yang sudah ada (Sprint 1):**
+  - `configs/extractors.yaml`: mengatur `target_fps`, `short_side_px`, ambang `Silero VAD`, normalisasi `RMS`, ukuran *sliding window*, serta ambang `neutral_margin_tau` — dimuat oleh `src/utils/config.py` (`load_yaml_config`).
+  - `configs/training_cremad.yaml`: mengatur skenario data (`all`, `drop_hi`, `min_rater_agreement`), `GroupShuffleSplit` & `GroupKFold`, kalibrasi `sigmoid`, dan *hyperparameter grid* 6 model.
+  - **Tambahan Sprint 2–4 (Rancangan):** `configs/training_recruitview.yaml`, `configs/rubrics.yaml` (rubrik per `question_id` & tipe soal), serta artefak `feature_schema.json`.
+- **Setup yang sudah ada (Sprint 1) & lanjutan (Sprint 2–4):**
+  - *Environment Setup:* `requirements_colab.txt` (batch Colab) dan `requirements_app.txt` (inference lokal).
+  - *Model & Extractor Setup:* unduh/muat otomatis `face_landmarker.task` (`ensure_face_landmarker_model` di `src/extractors/visual_mediapipe.py`), inisialisasi `Silero VAD` & `openSMILE eGeMAPSv02` (`src/extractors/audio_opensmile.py`), serta pemuatan model terlatih (`load_cremad_bundle` `.joblib`). Pada Sprint 2–4 ditambah inisialisasi Model 2 (`RecruitView`), `faster-whisper`, dan `Ollama` (`Qwen2.5`) / Cloud API *opt-in*.
 
 ---
 
@@ -56,56 +69,169 @@ Agar produk Cakap jujur, *actionable*, dan selaras dengan syarat akademik mata k
 
 ```mermaid
 flowchart TD
-    CAL["Pre-Session 3-5s Calibration: Tatap Lensa Kamera lalu Tatap Tengah Layar Soal"] --> IN["Input User: Video Jawaban (.mp4/.webm) + question_id + question_type"]
-    IN --> PREP["Pre-processing (FFmpeg): Video 10 FPS (480px) + Audio 16kHz Mono WAV"]
+    subgraph G0["0. Config dan Setup Layer"]
+        CFG_T["Config (config.py): extractors.yaml, rubrics.yaml, feature_schema.json"]
+        SETUP_T["Setup: requirements, MediaPipe Task, Silero VAD, openSMILE, Whisper, Bundle CREMA-D (.joblib) & RecruitView, Ollama"]
+        CFG_T --> SETUP_T
+    end
 
-    %% Shared Extractors (Run Once)
-    PREP --> VAD["Silero VAD: Segmen Bicara Aktif & Jeda Macet (>1.5s)"]
-    PREP --> STT["faster-whisper (word_timestamps=True + initial_prompt filler ID)"]
-    PREP --> PROSODY["openSMILE eGeMAPSv02 (VAD-Masked + RMS Normalized)"]
-    PREP --> FACE["MediaPipe Face Landmarker: 478 Landmarks, 52 Blendshapes (Symmetric), Rel. Pose, Iris"]
+    SETUP_T --> CAL["Pre-Session Calibration (3-5s): Lensa Kamera vs Layar Soal"]
+    CAL --> IN["Input User: Video (.mp4/.webm) + question_id + question_type"]
+    IN --> PREP["Pre-processing (FFmpeg): Video 10 FPS (480px) & Audio 16kHz Mono WAV"]
 
-    %% Lapis 1: Direct Behavioral Measurements
-    VAD --> FILLER["Acoustic-First Filler Detector (VAD-untranscribed speech + flat vowel + lexicon)"]
-    STT --> FILLER
-    FACE --> DIRECT_VIS["Direct Visual Metrics: Head Jitter & Screen-Calibrated Eye Contact"]
-    CAL --> DIRECT_VIS
+    subgraph G1["1. Shared Extractors (Dijalankan Sekali)"]
+        FACE["MediaPipe Face Landmarker: 478 Landmarks, Blendshapes, Rel. Pose, Iris"]
+        PROSODY["openSMILE eGeMAPSv02: VAD-Masked + RMS Norm (0.08)"]
+        VAD["Silero VAD: Segmen Bicara Aktif & Jeda (>1.5s)"]
+        STT["faster-whisper: Transkrip & Word Timestamps"]
+    end
 
-    %% Lapis 3: Model 1 CREMA-D (Academic Core / Secondary Insight)
-    FACE --> WIN_AGG["Sliding Window (4.0s, Step 1.5s) + Cek Active Speech (>=1.5s & >=40%)"]
-    PROSODY --> WIN_AGG
-    VAD --> WIN_AGG
-    WIN_AGG -->|"Speech >= 1.5s & >= 40%"| M1_FUS["Model 1 Calibrated Fusion (CREMA-D, no abs pose)"]
-    WIN_AGG -->|"Speech < 1.5s (Hening)"| M1_VIS["Model 1A Calibrated Visual-Only Fallback"]
-    M1_FUS --> SMOOTH["Temporal Smoothing (3-Window Avg) + Neutral Margin (tau=0.45): Insight Sekunder"]
-    M1_VIS --> SMOOTH
+    PREP --> FACE
+    PREP --> PROSODY
+    PREP --> VAD
+    PREP --> STT
 
-    %% Lapis 2: Model 2 RecruitView (Summary Score)
-    FACE --> CLIP_AGG["Full-Clip Aggregator (Rate per Menit, Ratio, & Locked Gaze Schema)"]
-    DIRECT_VIS --> CLIP_AGG
-    PROSODY --> CLIP_AGG
-    VAD --> CLIP_AGG
-    CLIP_AGG --> M2["Model 2 (RecruitView vs Ridge/Dummy Baseline): Skor Ringkasan Relatif"]
+    FACE --> CTX(["Shared Feature & Timestamp Context"])
+    PROSODY --> CTX
+    VAD --> CTX
+    STT --> CTX
 
-    %% Content Module: Per-question_id Rubric + Optional Follow-up RAG
-    STT --> RUBRIC["Rubrik Deterministik per question_id & Tipe Soal (Intro / STAR / Teknis)"]
-    RUBRIC --> LLM["Private Local LLM (Ollama Qwen2.5 Utama) / Opt-in Cloud Free API (JSON Schema + Cache)"]
+    subgraph L1["2A. Lapis 1: Direct Measurements"]
+        DIRECT["Head Jitter, Calibrated Eye Contact, Jeda (>1.5s), WPM & Acoustic-First Filler"]
+    end
 
-    %% Merger
-    VAD --> MERGER["Rule-Based Evidence Merger (Direct Indicators Utama + Model 2 Ringkasan + Model 1 Insight)"]
-    FILLER --> MERGER
-    DIRECT_VIS --> MERGER
-    SMOOTH --> MERGER
+    subgraph L2["2B. Lapis 2: Model 2 RecruitView"]
+        CLIP_AGG["Full-Clip Aggregator (Rate/Min, Ratio, Locked Gaze)"]
+        M2["Model 2 Regressors (vs Ridge/Dummy): Skor Ringkasan"]
+        CLIP_AGG --> M2
+    end
+
+    subgraph L3["2C. Lapis 3: Model 1 CREMA-D (Terlatih Sprint 1)"]
+        WIN_AGG["Sliding Window 4.0s (Step 1.5s) + Cek Active Speech"]
+        M1_FUS["Bicara >= 1.5s & 40%: Late Fusion Stacking (LogReg Vis + XGBoost Aud -> Meta LogReg) / Alt: Early Fusion (LightGBM)"]
+        M1_VIS["Hening / < 1.5s: Visual Fallback (LogReg Visual C=0.2)"]
+        SMOOTH["3-Window Smoothing + Margin (tau=0.45)"]
+        WIN_AGG --> M1_FUS
+        WIN_AGG --> M1_VIS
+        M1_FUS --> SMOOTH
+        M1_VIS --> SMOOTH
+    end
+
+    subgraph L4["2D. Evaluasi Konten"]
+        RUBRIC["Rubrik Deterministik per question_id (Intro / STAR / Teknis)"]
+        LLM["Ollama Qwen2.5 (Privat) / Opt-in Cloud API (JSON + Cache)"]
+        RUBRIC --> LLM
+    end
+
+    CTX --> DIRECT
+    CTX --> CLIP_AGG
+    CTX --> WIN_AGG
+    CTX --> RUBRIC
+
+    DIRECT --> MERGER["3. Rule-Based Evidence Merger (Direct Utama + Model 2 + Model 1 + Konten)"]
     M2 --> MERGER
+    SMOOTH --> MERGER
     LLM --> MERGER
-    MERGER --> OUT["Output: Feedback Bertimestamp + Skor + Cross-Question Session Patterns"]
+
+    MERGER --> OUT["4. Output: Skor 3 Pilar, Timestamp Kejadian & Cross-Question Patterns"]
 ```
+
+> **Catatan Aliran Parameter:** Seluruh ambang (`target_fps`, `vad_threshold`, `target_rms`, `window_sec`, `tau`) dan daftar rubrik dari `configs/*.yaml` serta `feature_schema.json` dimuat pada tahap **Config & Setup Layer** lalu diteruskan ke modul terkait agar alur diagram tetap bersih tanpa garis silang.
 
 ---
 
-## 4. Detail Sprint 1 (`CREMA-D` — Perbaikan *Skew* & Metodologi Ketat)
+## 4. Gambaran Output Akhir Sistem *(Contoh Ilustrasi Rancangan Penuh — Target Sprint 4)*
 
-Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
+Untuk menyamakan pemahaman antara tim ML, Backend, dan Frontend, berikut gambaran output akhir yang keluar dari tahap **`Feedback Merger`** (`7A` per jawaban) dan **`Session Analyzer`** (`7B` akhir sesi 4–6 soal). *(Catatan: angka pada contoh di bawah adalah **ilustrasi format keluaran rancangan Sprint 4**, bukan hasil eksekusi model.)*
+
+### 4.1 Output Per Jawaban (`7A` — 1 Klip Video + `question_id`)
+
+#### A. Gambaran Tampilan Pengguna (UI Coaching Card)
+1. **Ringkasan 3 Pilar Jawaban:**
+   - **Konten & Struktur (`78/100` — Rubrik `behavioral` STAR):** *Situation*, *Task*, dan *Action* dijelaskan runtut, namun bagian ***Result* terukur belum disebutkan**.
+   - **Vokal & Delivery (`74/100` — Lapis 1 + Ringkasan Relatif Model 2):** Kecepatan bicara **142 WPM** (normal), terdapat **2 jeda macet** (`>1,5 detik`) dan **5 kata pengisi** (`~4,2x/menit`). *Peringkat delivery relatif Model 2: Menengah-Atas (persentil ~65 terhadap pool referensi latihan).*
+   - **Visual & Bahasa Tubuh (`82/100` — Lapis 1 Terkalibrasi):** Kontak mata ke area kamera/layar terjaga **84%** durasi; gerakan kepala stabil (*head jitter* rendah).
+2. **Insight Sekunder Ekspresi (`Model 1 CREMA-D` — Dipetakan Aman):**
+   - Suasana penyampaian dominan ***Tenang / Fokus* (`68%` jendela waktu)**, dengan momen ***Ekspresif / Hangat* (`18%`)** saat pembukaan dan ***Terlihat Tegang / Kurang Rileks* (`14%`)** di sekitar detik `00:31–00:37`. *(Label emosi mentah `CREMA-D` tidak ditampilkan langsung ke pengguna.)*
+3. **Kejadian Bertimestamp & Saran Konkret (*Actionable Feedback*):**
+   - `00:14 – 00:16` (**Jeda Macet `2,2s`**): Jeda hening cukup lama sebelum menyebut langkah teknis utama $\rightarrow$ *Saran: siapkan kalimat transisi seperti "Langkah pertama yang saya ambil adalah..."*.
+   - `00:28 – 00:34` (**Kepadatan Filler + Tegang**): Terdeteksi 3 gumaman (*"eh"*, *"emm"*) dan pandangan sempat turun keluar area layar soal $\rightarrow$ *Saran: tutup kalimat dengan jeda napas singkat `0,5s` alih-alih mengisi dengan gumaman*.
+   - **Perbaikan Konten (Rubrik STAR):** Tambahkan 1 kalimat hasil terukur di akhir jawaban (misal dampak persentase efisiensi, waktu proses, atau metrik pencapaian).
+
+#### B. Ilustrasi Struktur Payload JSON (`feedback_merger.py` — Target Integrasi Backend/Frontend)
+```json
+{
+  "question_id": "q_behav_02",
+  "question_type": "behavioral",
+  "duration_sec": 71.4,
+  "pillars": {
+    "content_score": 78,
+    "vocal_score": 74,
+    "visual_score": 82
+  },
+  "direct_measurements": {
+    "speech_rate_wpm": 142.0,
+    "active_speech_ratio": 0.79,
+    "long_pauses": [
+      {"start_sec": 14.1, "end_sec": 16.3, "duration_sec": 2.2}
+    ],
+    "filler_events": [
+      {"time_sec": 8.4, "label": "emm", "source": "acoustic_and_stt"},
+      {"time_sec": 28.9, "label": "eh", "source": "acoustic_first"}
+    ],
+    "calibrated_eye_contact_ratio": 0.84,
+    "off_screen_segments": [
+      {"start_sec": 30.2, "end_sec": 33.8}
+    ],
+    "head_jitter_rms": 4.8
+  },
+  "model2_relative_summary": {
+    "role": "relative_percentile_index_only",
+    "visual_engagement_pct": 68,
+    "speaking_skills_pct": 61,
+    "confidence_pct": 65
+  },
+  "model1_secondary_insight": {
+    "mapped_distribution": {
+      "Tenang / Fokus": 0.68,
+      "Ekspresif / Hangat": 0.18,
+      "Terlihat Tegang / Kurang Rileks": 0.14
+    },
+    "visual_fallback_windows": 2,
+    "timeline_preview": [
+      {"start_sec": 0.0, "end_sec": 4.0, "ui_cue": "Ekspresif / Hangat", "mode_used": "late_fusion_stacking"},
+      {"start_sec": 30.0, "end_sec": 34.0, "ui_cue": "Terlihat Tegang / Kurang Rileks", "mode_used": "late_fusion_stacking"}
+    ]
+  },
+  "content_evaluation": {
+    "rubric_matched": ["situation", "task", "action"],
+    "rubric_missing": ["measurable_result"],
+    "relevance_ok": true,
+    "llm_provider": "ollama_qwen2.5_local"
+  },
+  "actionable_feedback": [
+    "[00:14] Jeda diam 2,2 detik terdeteksi sebelum masuk ke bagian tindakan; gunakan kalimat transisi singkat.",
+    "[00:28–00:34] Muncul pengulangan gumaman ('eh'/'emm') saat pandangan turun dari layar; perlambat tempo sedikit.",
+    "[Konten STAR] Tambahkan hasil kuantitatif di akhir cerita agar komponen Result lengkap."
+  ]
+}
+```
+
+### 4.2 Output Akhir Sesi Lengkap (`7B` — Gabungan 4–6 Soal dari `session_analyzer.py`)
+
+Setelah kandidat menyelesaikan 1 paket simulasi (misalnya 4–6 soal lintas tipe `intro`, `behavioral`, dan `technical`), sistem mengeluarkan rangkuman sesi:
+1. **Ringkasan Tren Lintas Pertanyaan:** Perbandingan skor Konten, Vokal, dan Visual tiap nomor soal untuk menyorot **pertanyaan terlemah** (contoh: *Q3 `technical` memiliki skor terendah karena jeda macet meningkat dan definisi trade-off belum lengkap*).
+2. **Pola Masalah Berulang (*Recurring Patterns*):**
+   - **Vokal:** Kata pengisi (*filler*) rata-rata melonjak `2x` lebih sering pada soal tipe `technical` dibanding `intro`.
+   - **Struktur Konten:** Pada `2` dari `2` soal `behavioral`, komponen *Situation/Action* sudah kuat tetapi *Result* terukur konsisten terlewat.
+   - **Visual:** Kontak mata cenderung menurun pada 15 detik terakhir ketika menjelaskan detail kompleks.
+3. **Rencana Latihan Sesi Berikutnya & Catatan Etik/Privasi:** 3 poin fokus perbaikan prioritas untuk latihan mandiri berikutnya, disertai penegasan bahwa laporan ini adalah **alat latihan mandiri** (bukan penentu seleksi HRD) dan video mentah diproses lokal tanpa disimpan ke pihak ketiga.
+
+---
+
+## 5. Detail Sprint 1 (`CREMA-D` — Hasil Terlatih, Perbaikan *Skew*, & Metodologi Ketat)
+
+Seluruh kode Sprint 1 telah diimplementasikan, diekstraksi (`7.442` klip), serta dilatih dan dievaluasi pada `3` skenario di Google Colab:
 
 1. **Penghapusan *Training–Serving Skew* (`src/` & `configs/`):**
    - **Konsistensi Visual:** Menghapus *baseline centering* yang tidak konsisten pada Model 1; membuang seluruh fitur pose kepala absolut (`vis_{yaw,pitch,roll}_deg_{mean,min,max}`) dari `split_feature_columns` agar model tidak menghafal posisi kamera studio vs webcam laptop, dan hanya memakai gerak relatif (`std`, `iqr`, `vel_mean`, `head_jitter_rms`) + blendshapes simetris.
@@ -122,11 +248,37 @@ Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
 3. **Pemetaan Produk Cakap (Non-Offensive Insight):**
    - Di UI produk, kelas `CREMA-D` dipetakan aman: `HAP` $\rightarrow$ *Ekspresif / Hangat*, `NEU` $\rightarrow$ *Tenang / Fokus*, `FEA`/`ANG`/`SAD`/`DIS` $\rightarrow$ *Terlihat Tegang / Kurang Rileks* (tidak pernah mencetak label kasar seperti *"jijik"*).
 
+4. **Hasil Resmi Pelatihan & Model Terpilih (`models/cremad_emotion/` — Skenario `all`, `7.441` Klip Lolos Filter Kualitas):**
+   - **Algoritma Pemenang per Modalitas (`Dev CV 5-Fold GroupKFold`):**
+     - `Exp 1A (Visual-Only, 196 fitur)`: **`LogisticRegression`** (`C = 0.2`) — `Dev CV` `60,52%` (`F1: 0,6044`).
+     - `Exp 1B (Audio-Only, 88 fitur)`: **`XGBoost`** (`n_estimators = 300`, `lr = 0.03`, `max_depth = 6`) — `Dev CV` `53,18%` (`F1: 0,5258`).
+     - `Exp 1C (Early Fusion, 284 fitur)`: **`LightGBM`** (`n_estimators = 300`, `lr = 0.03`, `num_leaves = 15`) — `Dev CV` `70,09%` (`F1: 0,7002`).
+     - `Exp 1D (Late Fusion Stacking)`: Meta-model **`LogisticRegression`** (`C = 1.0`) menggabungkan probabilitas terkalibrasi `visual_model` (`LogReg`) + `audio_model` (`XGBoost`). *(Untuk `late_fusion_weighted`, bobot visual CV = `0,58` vs audio `0,42`.)*
+   - **Evaluasi `Held-Out Test` (`1.230` klip dari `15` aktor unseen):**
+     - Skenario **`all`**: `Visual-Only` **`65,94%`** (`F1: 0,6615`), `Audio-Only` **`53,90%`** (`F1: 0,5389`), `Early Fusion` **`71,79%`** (`F1: 0,7205`), `Late Fusion Weighted` **`71,22%`** (`F1: 0,7152`), dan **`Late Fusion Stacking` `72,68%` (`F1: 0,7296` — tertinggi)**.
+     - Skenario **`drop_hi`** (tanpa intensitas `HI`): `Late Fusion Stacking` tetap **`72,03%`** (`F1: 0,7231`).
+     - Skenario **`high_rater_agreement`**: `Early Fusion` mencapai **`73,53%`** (`F1: 0,7361`), `Late Fusion Weighted` **`73,42%`**, `Late Fusion Stacking` **`73,00%`**.
+     - Seluruh hasil melampaui benchmark penilai manusia `CREMA-D` (Cao et al., 2014: Audio `~40,9%`, Wajah `~58,2%`, Audio-Visual `~63,6%`).
+   - **Keseimbangan Fitur Terpenting (`Calibrated Early Fusion`):** Top 10 fitur terbagi tepat **5 fitur Audio (`egemaps_*`) + 5 fitur Visual (`vis_*`)** dengan dominasi konsep `mouth_jaw` (`28,8%`), `eye_blink_gaze` (`14,8%`), `audio_spectral_mfcc` (`14,8%`), `head_pose_motion` (`8,2%`), serta nol fitur posisi kamera absolut.
+
+5. **Tabel Kondisi Pemakaian Tiap Model & Komponen Pipeline:**
+
+   | Model / Komponen | Jenis & Status | Kondisi Dipakai (Kapan Aktif?) | Input & Keluaran Utama |
+   | :--- | :--- | :--- | :--- |
+   | **`visual_model.joblib`** (`LogisticRegression`, `C=0.2`) | Classical ML terkalibrasi (**Sudah Dilatih — Sprint 1**) | **(1) Otomatis aktif saat jendela hening (`visual_fallback`)**: bila `active_speech_sec < 1,5s`, atau `active_speech_ratio < 40%`, atau `audio_valid == False`. **(2) Aktif di mode `late_fusion`**: dijalankan tiap jendela bicara untuk menghasilkan $P_{\text{visual}}$. | Input `196` fitur visual bebas pose absolut $\rightarrow$ probabilitas 6 emosi (`ANG..SAD`). |
+   | **`audio_model.joblib`** (`XGBoost`, `300 trees`) | Classical ML terkalibrasi (**Sudah Dilatih — Sprint 1**) | **Hanya aktif jika `fusion_mode` memakai `late_fusion_*`** **DAN** kandidat cukup berbicara (`active_speech_sec >= 1,5s`, rasio `>= 40%`, `audio_valid == True`). *Tidak dijalankan saat hening atau mode `early_fusion`.* | Input `88` fitur akustik `eGeMAPSv02` (VAD-masked + RMS norm) $\rightarrow$ probabilitas 6 emosi. |
+   | **`late_fusion_meta_model.joblib`** (`LogisticRegression`, `C=1.0`) | Meta-classifier Classical ML (**Sudah Dilatih — Sprint 1, Juara `all` `72,68%`**) | **Aktif ketika `fusion_mode = "late_fusion_stacking"`** **DAN** syarat bicara aktif terpenuhi (`>= 1,5s` & `>= 40%`). Menggabungkan output `visual_model` dan `audio_model`. *(Jika mode `late_fusion_weighted`, diganti bobot `0,58 * P_vis + 0,42 * P_aud`.)* | Input `12` probabilitas (`6` visual + `6` audio) $\rightarrow$ probabilitas emosi gabungan final. |
+   | **`early_fusion_model.joblib`** (`LightGBM`, `300 trees`) | Classical ML terkalibrasi (**Sudah Dilatih — Sprint 1, Juara `high_agreement` `73,53%`**) | **Aktif ketika `fusion_mode = "early_fusion"`** **DAN** syarat bicara aktif terpenuhi (`>= 1,5s` & `>= 40%`). Berjalan sendirian tanpa memanggil `visual_model` maupun `audio_model` saat user aktif bicara. | Input `284` fitur gabungan (`196` visual + `88` audio) $\rightarrow$ probabilitas emosi gabungan. |
+   | **`label_encoder.joblib`** (`LabelEncoder`) | Utility Encoder (**Sudah Tersedia — Sprint 1**) | **Selalu aktif** di setiap inferensi Model 1 untuk menerjemahkan indeks kelas (`0..5`) ke label `CREMA-D` sebelum dipetakan aman ke bahasa UI. | Input indeks kelas `0..5` $\rightarrow$ kode `ANG`, `DIS`, `FEA`, `HAP`, `NEU`, `SAD`. |
+   | **`MediaPipe`, `Silero VAD`, `openSMILE`** | Pretrained Feature Extractors (**Sudah Diintegrasikan — Sprint 1**) | **Selalu aktif untuk setiap video jawaban** yang masuk. Dipakai untuk mengekstrak fitur wajah/pose, mendeteksi jeda diam `>1,5s` (Lapis 1), dan menghitung fitur suara pada segmen aktif (`>= 0,5s`). | Input video `10 FPS` & audio `16 kHz` $\rightarrow$ tabel frame, stempel jeda VAD, dan `88` fitur `eGeMAPS`. |
+   | **Model 2 (`RecruitView` Regresor)** | Classical ML Regression (**Rencana — Sprint 2**) | **Aktif 1 kali per jawaban penuh (full-clip)** di akhir pemrosesan klip, **bukan per jendela `4,0s`**. Dipilih paling jujur setelah melawan `DummyRegressor` & `Ridge` 5 fitur. | Input fitur klip penuh (*rate/menit*, rasio, *locked gaze*) $\rightarrow$ skor ringkasan & persentil relatif. |
+   | **`faster-whisper` + Rubrik + `Ollama Qwen2.5`** *(atau API Opt-in)* | Pretrained STT + Rule + Local LLM (**Rencana — Sprint 3–4**) | **Aktif 1 kali per jawaban** untuk menghasilkan transkrip kata bertimestamp (*Acoustic-First Filler* & WPM) lalu menilai kecocokan konten dengan rubrik `question_id` (`intro`/`behavioral`/`technical`). | Input audio `16 kHz` + `question_id` $\rightarrow$ transkrip, daftar *filler*, status rubrik & saran naratif JSON. |
+
 ---
 
-## 5. Rancangan Sprint 2–4 (Peningkatan V3)
+## 6. Rancangan Sprint 2–4 (Peningkatan V3)
 
-### 5.1 Sprint 2 — Kalibrasi Kamera & Model 2 (`RecruitView`)
+### 6.1 Sprint 2 — Kalibrasi Kamera & Model 2 (`RecruitView`)
 - **Kalibrasi Kamera-vs-Layar (3–5 detik di awal sesi):** Kandidat diminta melihat lensa kamera (2 detik) lalu melihat tengah layar tempat pertanyaan tampil (2 detik). `eye_contact` dan `look_down_ratio` didefinisikan sebagai deviasi dari rentang kalibrasi user sendiri (mencegah membaca soal di layar laptop dianggap membaca contekan).
 - **Kunci Ekstraktor Gaze (Tanpa "Opsional"):** Pilih **satu** standar sejak awal (misal **MediaPipe Iris/Blendshapes** agar ringan di CPU, atau **`L2CS-Net`** wajib di Colab + inference) dan kunci di `feature_schema.json`.
 - **Validasi Baseline & Lisensi `RecruitView`:**
@@ -134,7 +286,7 @@ Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
   - Wajib bandingkan model tree (`LightGBM`/`XGBoost`) melawan **`DummyRegressor`** dan **`Ridge` (5 fitur buatan tangan)**. Jika peningkatannya tipis, pilih model sederhana yang lebih jujur.
   - Sajikan skor `RecruitView` sebagai **persentil/ranking relatif terhadap pool data** (*indeks ringkasan kasar*), bukan klaim skor absolut.
 
-### 5.2 Sprint 3–4 — Filler *Acoustic-First*, Rubrik per `question_id`, & Privasi UU PDP
+### 6.2 Sprint 3–4 — Filler *Acoustic-First*, Rubrik per `question_id`, & Privasi UU PDP
 - **STT & Acoustic-First Filler Detector:**
   - Isi `initial_prompt` `faster-whisper` dengan contoh gumaman alami Bahasa Indonesia (misal `"Eh, jadi, emm, anu, menurut saya..."`) agar disfluency lebih sering dipertahankan.
   - Jadikan **deteksi akustik** sebagai jalur utama: segmen suara aktif `Silero VAD` yang tidak menghasilkan kata pada `word_timestamps` Whisper + vokal datar memanjang (`low pitch variance`).
@@ -154,7 +306,7 @@ Seluruh kode Sprint 1 sudah diimplementasikan dan diperbaiki dari temuan review:
 
 ---
 
-## 6. Struktur Direktori Saat Ini (Sprint 1) & Ekspansi Sprint 2–4
+## 7. Struktur Direktori Saat Ini (Sprint 1) & Ekspansi Sprint 2–4
 
 ```text
 Cakap/ml/
@@ -164,7 +316,7 @@ Cakap/ml/
 ├── requirements_colab.txt
 ├── requirements_app.txt
 ├── configs/
-│   ├── extractors.yaml              # FPS=10, VAD min 1.5s (40%), RMS norm, smoothing=3
+│   ├── extractors.yaml              # FPS=10, VAD min 1.5s (40%), RMS norm, default late_fusion_stacking, smoothing=3
 │   ├── training_cremad.yaml         # Held-out 16%, 5-fold GroupKFold, param_grids, sigmoid cal
 │   └── [Sprint 2-4: training_recruitview.yaml, rubrics.yaml]
 ├── notebooks_colab/
@@ -180,6 +332,6 @@ Cakap/ml/
 │   │   └── feature_aggregator.py    # Clip aggregation + sliding windows + temporal smoothing
 │   └── training/
 │       └── cremad_pipeline.py       # Held-out split, tuning, CalibratedClassifierCV, domain shift
-├── models/cremad_emotion/
+├── models/cremad_emotion/           # Terisi 7 artefak skenario 'all' (.joblib diabaikan .gitignore)
 └── tests/test_cremad_pipeline.py
 ```

@@ -271,10 +271,19 @@ def test_run_cremad_experiments_heldout_calibration_and_fallback(tmp_path: Path)
     )
     assert fallback_pred["mode_used"] == "visual_fallback"
 
-    # Active speech uses fusion; high neutral_margin_tau forces NEU
+    # Active speech defaults to late_fusion_stacking; explicit early_fusion & high tau work too
     active_row = df.iloc[0].to_dict()
     active_row["active_speech_ratio"] = 0.70
     active_row["active_speech_sec"] = 2.8
+    default_stack_pred = predict_emotion_with_fallback(
+        active_row,
+        reloaded,
+        min_speech_ratio=0.40,
+        min_speech_sec=1.5,
+        neutral_margin_tau=0.0,
+    )
+    assert default_stack_pred["mode_used"] == "late_fusion_stacking"
+
     margin_pred = predict_emotion_with_fallback(
         active_row,
         reloaded,

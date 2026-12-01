@@ -50,6 +50,9 @@ data/golden_id/**
 *.pkl
 !models/**/.gitkeep
 
+# Local personal progress docs (not pushed to GitHub)
+LOCAL_PROGRESS.md
+
 # OS
 .DS_Store
 Thumbs.db
