@@ -1071,12 +1071,17 @@ def predict_emotion_with_fallback(
             p_aud = bundle["audio_model"].predict_proba(X_aud)
             probs = bundle["late_fusion_meta_model"].predict_proba(np.hstack([p_vis, p_aud]))[0]
             mode_used = "late_fusion_stacking"
-        else:
+        elif fusion_mode in ("late_fusion_weighted", "late_fusion"):
             w_vis = float(bundle.get("late_fusion_visual_weight", 0.5))
             p_vis = bundle["visual_model"].predict_proba(X_vis)[0]
             p_aud = bundle["audio_model"].predict_proba(X_aud)[0]
             probs = w_vis * p_vis + (1.0 - w_vis) * p_aud
             mode_used = "late_fusion_weighted"
+        else:
+            raise ValueError(
+                f"Unsupported fusion_mode '{fusion_mode}'. "
+                "Expected 'late_fusion_stacking', 'late_fusion_weighted', or 'early_fusion'."
+            )
     else:
         probs = bundle["visual_model"].predict_proba(X_vis)[0]
         mode_used = "visual_fallback"

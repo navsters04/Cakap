@@ -25,9 +25,9 @@ Dokumen desain lengkap tersedia di [ML_PIPELINE_DESIGN.md](ML_PIPELINE_DESIGN.md
 ### Hasil Terbaru Sprint 1 (`CREMA-D`, Skenario `all` & Ablasi)
 - **Ekstraksi Batch (`01_extract_cremad_drive.ipynb`):** `7.442 / 7.442` klip sukses (`0` error), rata-rata `face_detected_ratio = 0.9998`, median `active_speech_sec = 1.468s` (`7.441` klip lolos filter kualitas training).
 - **Model Terpilih per Jalur (`Dev CV 5-Fold GroupKFold`):**
-  - `Visual-Only` (`196` fitur, & *visual fallback*): **`LogisticRegression` (`C=0.2`)** — Held-Out **`65,94%`** (`F1: 0,6615`).
+  - `Visual-Only` (`202` fitur, & *visual fallback*): **`LogisticRegression` (`C=0.2`)** — Held-Out **`65,94%`** (`F1: 0,6615`).
   - `Audio-Only` (`88` fitur): **`XGBoost`** (`300` trees) — Held-Out **`53,90%`** (`F1: 0,5389`).
-  - `Early Fusion` (`284` fitur): **`LightGBM`** (`300` trees) — Held-Out **`71,79%`** (`F1: 0,7205`), dan tertinggi pada `high_rater_agreement` (**`73,53%`**).
+  - `Early Fusion` (`290` fitur): **`LightGBM`** (`300` trees) — Held-Out **`71,79%`** (`F1: 0,7205`), dan tertinggi pada `high_rater_agreement` (**`73,53%`**).
   - `Late Fusion Stacking` (**Juara Skenario `all` & Default Inferensi**): Meta-model **`LogisticRegression`** menggabungkan `visual_model` + `audio_model` $\rightarrow$ Held-Out **`72,68%`** (`F1: 0,7296`), serta tetap stabil di **`72,03%`** pada `drop_hi` (seluruh hasil melampaui benchmark penilai manusia `~63,6%`).
 - **Artefak Lokal (`models/cremad_emotion/`):** Ketujuh file skenario `all` sudah tersimpan di lokal (`feature_schema.json`, `metrics_summary.json`, serta 5 `.joblib` yang diabaikan `.gitignore`).
 
@@ -41,7 +41,7 @@ Jalankan di terminal PowerShell pada root repo `C:\Projecto\Cakap`:
 cd C:\Projecto\Cakap
 git status
 git add ml/
-git commit -m "chore(ml): update Colab paths and links for ml/ subfolder on ml-tyan"
+git commit -m "feat(ml): finalize Sprint 1 CREMA-D results, default to late_fusion_stacking, and update pipeline docs"
 git push origin ml-tyan
 ```
 

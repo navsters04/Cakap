@@ -113,7 +113,18 @@ def test_aggregate_visual_frames_and_empty_faces() -> None:
     assert pytest.approx(agg["vis_bs_mouthSmile_avg_mean"]) == 0.36
     assert agg["head_jitter_rms"] > 0.0
 
-    deltas = compute_temporal_thirds_deltas(valid_df, cols=["bs_mouthSmile_avg"])
+    # `< 6` valid detected frames returns empty temporal-thirds dict cleanly
+    assert compute_temporal_thirds_deltas(valid_df, cols=["bs_mouthSmile_avg"]) == {}
+
+    # `>= 6` valid detected frames computes positive last-third minus first-third delta
+    long_valid_df = pd.DataFrame(
+        {
+            "timestamp_sec": [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+            "face_detected": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0],
+            "bs_mouthSmile_avg": [0.1, 0.2, 0.3, 0.4, 0.6, 0.8, np.nan],
+        }
+    )
+    deltas = compute_temporal_thirds_deltas(long_valid_df, cols=["bs_mouthSmile_avg"])
     assert deltas["vis_bs_mouthSmile_avg_third_delta"] > 0.0
 
 
@@ -294,6 +305,9 @@ def test_run_cremad_experiments_heldout_calibration_and_fallback(tmp_path: Path)
     )
     assert margin_pred["mode_used"] == "early_fusion"
     assert margin_pred["predicted_emotion"] == "NEU"
+
+    with pytest.raises(ValueError, match="Unsupported fusion_mode"):
+        predict_emotion_with_fallback(active_row, reloaded, fusion_mode="invalid_mode")
 
     timeline = predict_emotion_timeline(
         [active_row, short_speech_row, active_row],
