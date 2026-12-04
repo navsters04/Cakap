@@ -1037,7 +1037,7 @@ def _safe_float(val: Any) -> float:
 def predict_emotion_with_fallback(
     feature_row: pd.Series | dict[str, Any],
     bundle: dict[str, Any],
-    fusion_mode: str = "late_fusion_stacking",
+    fusion_mode: str = "late_fusion_weighted",
     min_speech_ratio: float = 0.40,
     min_speech_sec: float = 1.5,
     neutral_margin_tau: float = 0.45,
@@ -1111,7 +1111,7 @@ def predict_emotion_with_fallback(
 def predict_emotion_timeline(
     window_rows: Sequence[pd.Series | dict[str, Any]],
     bundle: dict[str, Any],
-    fusion_mode: str = "late_fusion_stacking",
+    fusion_mode: str = "late_fusion_weighted",
     min_speech_ratio: float = 0.40,
     min_speech_sec: float = 1.5,
     neutral_margin_tau: float = 0.45,
@@ -1145,7 +1145,7 @@ def predict_emotion_timeline(
 def evaluate_domain_shift(
     interview_df: pd.DataFrame,
     bundle: dict[str, Any],
-    fusion_mode: str = "late_fusion_stacking",
+    fusion_mode: str = "late_fusion_weighted",
     min_speech_ratio: float = 0.40,
     min_speech_sec: float = 1.5,
     neutral_margin_tau: float = 0.45,

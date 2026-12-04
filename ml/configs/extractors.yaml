@@ -37,5 +37,6 @@ sliding_window:
   temporal_smoothing_windows: 3
 
 emotion_calibration:
-  default_fusion_mode: "late_fusion_stacking"
+  # Cross-domain safe inference default (`0.58 * P_vis + 0.42 * P_aud`); see domain-shift audit in ML_PIPELINE_DESIGN.md.
+  default_fusion_mode: "late_fusion_weighted"
   neutral_margin_tau: 0.45
