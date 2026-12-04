@@ -6,7 +6,7 @@ Platform latihan wawancara kerja berbahasa Indonesia berbasis video (**Cakap**),
 3. **Model Suite 2 (`RecruitView` — Sprint 2):** Classical ML skor performa wawancara sebagai ringkasan kasar (*benchmark wajib terhadap `DummyRegressor` & `Ridge` 5 fitur*).
 4. **Modul Konten Bahasa Indonesia (Sprint 3–4):** `faster-whisper` (`initial_prompt` filler) + Acoustic-First Filler Detector + Rubrik per `question_id` & Free LLM (dengan jalur privat lokal `Ollama`).
 
-Dokumen desain lengkap tersedia di [ML_PIPELINE_DESIGN.md](ML_PIPELINE_DESIGN.md).
+> Dokumen desain & proposal internal (`ML_PIPELINE_DESIGN.md`, `PROPOSAL_PROYEK_ML.md`, `Latar_Belakang.txt`, `LOCAL_PROGRESS.md`) bersifat lokal dan dikecualikan dari repo GitHub lewat `.gitignore`.
 
 ---
 

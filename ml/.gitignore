@@ -50,8 +50,11 @@ data/golden_id/**
 *.pkl
 !models/**/.gitkeep
 
-# Local personal progress docs (not pushed to GitHub)
+# Local personal & internal docs (not pushed to GitHub)
 LOCAL_PROGRESS.md
+PROPOSAL_PROYEK_ML.md
+ML_PIPELINE_DESIGN.md
+Latar_Belakang.txt
 
 # OS
 .DS_Store
