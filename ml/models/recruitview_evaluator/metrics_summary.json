@@ -1,0 +1,800 @@
+{
+  "dataset": "AI4A-lab/RecruitView",
+  "license": "CC BY-NC 4.0",
+  "locked_gaze_extractor": "mediapipe_iris_blendshapes",
+  "n_samples_total": 2007,
+  "n_samples_dev": 1641,
+  "n_samples_heldout_test": 366,
+  "n_users_total": 331,
+  "n_users_dev": 271,
+  "n_users_heldout_test": 60,
+  "handcrafted_5_features": [
+    "active_speech_ratio",
+    "long_pause_per_min",
+    "head_jitter_rms",
+    "vis_bs_mouthSmile_avg_mean",
+    "egemaps_F0semitoneFrom27_5Hz_sma3nz_stddevNorm"
+  ],
+  "targets": {
+    "Speaking Skills": {
+      "selected_model_name": "random_forest",
+      "best_full_model_name": "random_forest",
+      "prefer_simple_ridge5": false,
+      "spearman_gain_over_ridge5": 0.07007133521249154,
+      "n_dev": 1641,
+      "n_heldout_test": 366,
+      "dev_cv_results": {
+        "dummy_mean": {
+          "spearman_rho": -0.02884901831728935,
+          "pairwise_concordance": 0.49054264948499576,
+          "mae": 0.8156644007402504,
+          "rmse": 1.2470635512419834,
+          "r2": -0.001364078830931481,
+          "best_params": {}
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.3463295189446205,
+          "pairwise_concordance": 0.6179006703229738,
+          "mae": 0.7673051112185217,
+          "rmse": 1.179871213806402,
+          "r2": 0.10363674059910688,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "ridge": {
+          "spearman_rho": 0.30458863335225284,
+          "pairwise_concordance": 0.6032367979072844,
+          "mae": 0.8789773446357518,
+          "rmse": 1.4293682762558049,
+          "r2": -0.3155371423914597,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "random_forest": {
+          "spearman_rho": 0.41640085415711203,
+          "pairwise_concordance": 0.6425911475750955,
+          "mae": 0.7501120442453517,
+          "rmse": 1.153757253503309,
+          "r2": 0.1428758633766578,
+          "best_params": {
+            "reg__n_estimators": 250,
+            "reg__max_depth": 16,
+            "reg__min_samples_leaf": 5
+          }
+        },
+        "lightgbm": {
+          "spearman_rho": 0.4068130084971755,
+          "pairwise_concordance": 0.6390626625644684,
+          "mae": 0.7737629123698251,
+          "rmse": 1.176717356380855,
+          "r2": 0.10842238758610279,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__learning_rate": 0.03,
+            "reg__num_leaves": 15,
+            "reg__min_child_samples": 15
+          }
+        },
+        "xgboost": {
+          "spearman_rho": 0.3948531117186604,
+          "pairwise_concordance": 0.635071937099627,
+          "mae": 0.7690678424118684,
+          "rmse": 1.173897030334126,
+          "r2": 0.1126910867045694,
+          "best_params": {
+            "reg__n_estimators": 250,
+            "reg__learning_rate": 0.05,
+            "reg__max_depth": 5,
+            "reg__subsample": 0.8
+          }
+        }
+      },
+      "heldout_test_results": {
+        "dummy_mean": {
+          "spearman_rho": 0.0,
+          "pairwise_concordance": 0.5,
+          "mae": 0.8742662737562866,
+          "rmse": 1.417503361638391,
+          "r2": -0.04257394768281464
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.3413628449249525,
+          "pairwise_concordance": 0.6169099483494274,
+          "mae": 0.8216396425711755,
+          "rmse": 1.3621663400673971,
+          "r2": 0.03723795179403411
+        },
+        "ridge": {
+          "spearman_rho": 0.40096594738690955,
+          "pairwise_concordance": 0.635414327419717,
+          "mae": 0.8979733998518972,
+          "rmse": 1.4040548828492019,
+          "r2": -0.022885074783929094
+        },
+        "random_forest": {
+          "spearman_rho": 0.5080694789446532,
+          "pairwise_concordance": 0.6760011976944382,
+          "mae": 0.7654830222400172,
+          "rmse": 1.2927735248040437,
+          "r2": 0.13283134311998868
+        },
+        "lightgbm": {
+          "spearman_rho": 0.49336279842046105,
+          "pairwise_concordance": 0.6693090800209597,
+          "mae": 0.7912150498697745,
+          "rmse": 1.294046027738754,
+          "r2": 0.13112335989521295
+        },
+        "xgboost": {
+          "spearman_rho": 0.47927315916381036,
+          "pairwise_concordance": 0.6653866307358335,
+          "mae": 0.7827888954858606,
+          "rmse": 1.2959867087363433,
+          "r2": 0.1285152968820038
+        }
+      },
+      "grouped_treeshap": {
+        "method": "treeshap",
+        "top_features": [
+          {
+            "feature": "active_speech_ratio",
+            "importance": 0.21787813115961838
+          },
+          {
+            "feature": "egemaps_equivalentSoundLevel_dBp",
+            "importance": 0.08048341419453063
+          },
+          {
+            "feature": "vis_bs_mouthStretch_avg_min",
+            "importance": 0.027046448513109406
+          },
+          {
+            "feature": "egemaps_F0semitoneFrom27_5Hz_sma3nz_pctlrange0_2",
+            "importance": 0.0189540095913362
+          },
+          {
+            "feature": "egemaps_slopeUV0_500_sma3nz_amean",
+            "importance": 0.013771619652095201
+          },
+          {
+            "feature": "egemaps_slopeV500_1500_sma3nz_amean",
+            "importance": 0.013275004513175589
+          },
+          {
+            "feature": "egemaps_F2bandwidth_sma3nz_stddevNorm",
+            "importance": 0.012973179597704937
+          },
+          {
+            "feature": "egemaps_loudness_sma3_stddevFallingSlope",
+            "importance": 0.01210234819051619
+          },
+          {
+            "feature": "egemaps_loudness_sma3_stddevRisingSlope",
+            "importance": 0.010510589984184077
+          },
+          {
+            "feature": "speech_segment_per_min",
+            "importance": 0.010182277028198423
+          },
+          {
+            "feature": "egemaps_loudness_sma3_meanRisingSlope",
+            "importance": 0.00814375571819025
+          },
+          {
+            "feature": "egemaps_spectralFluxV_sma3nz_stddevNorm",
+            "importance": 0.007841368882785972
+          },
+          {
+            "feature": "egemaps_spectralFluxUV_sma3nz_amean",
+            "importance": 0.00742904472404592
+          },
+          {
+            "feature": "egemaps_F0semitoneFrom27_5Hz_sma3nz_stddevFallingSlope",
+            "importance": 0.007195195795943001
+          },
+          {
+            "feature": "vis_bs_mouth_avg_max",
+            "importance": 0.007110673503986746
+          }
+        ],
+        "grouped_importance": {
+          "vocal_cadence_pauses": 0.24875378484649777,
+          "facial_expressiveness": 0.23372650785088994,
+          "vocal_pitch_energy": 0.19539216033565304,
+          "gaze_eye_contact": 0.11853517794023948,
+          "vocal_spectral_quality": 0.10913561284412195,
+          "other": 0.0422387860678144,
+          "head_stability": 0.03279366392820642,
+          "temporal_dynamics": 0.01942430618657699
+        }
+      }
+    },
+    "Confidence Score": {
+      "selected_model_name": "xgboost",
+      "best_full_model_name": "xgboost",
+      "prefer_simple_ridge5": false,
+      "spearman_gain_over_ridge5": 0.10752034885390216,
+      "n_dev": 1641,
+      "n_heldout_test": 366,
+      "dev_cv_results": {
+        "dummy_mean": {
+          "spearman_rho": -0.04899062365480306,
+          "pairwise_concordance": 0.48405567693702534,
+          "mae": 0.7348315361679653,
+          "rmse": 1.056161476140172,
+          "r2": -0.0019052555919241154,
+          "best_params": {}
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.3667340125635416,
+          "pairwise_concordance": 0.6249312584533524,
+          "mae": 0.6807602742368296,
+          "rmse": 0.9887305461554562,
+          "r2": 0.12194461009538948,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "ridge": {
+          "spearman_rho": 0.360529723939802,
+          "pairwise_concordance": 0.6219723993400812,
+          "mae": 0.7740079673655422,
+          "rmse": 1.2246685320967825,
+          "r2": -0.34711020922121305,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "random_forest": {
+          "spearman_rho": 0.4742101171791056,
+          "pairwise_concordance": 0.6636312629122635,
+          "mae": 0.6496803827215748,
+          "rmse": 0.9519566919120879,
+          "r2": 0.1860450057649824,
+          "best_params": {
+            "reg__n_estimators": 250,
+            "reg__max_depth": 16,
+            "reg__min_samples_leaf": 5
+          }
+        },
+        "lightgbm": {
+          "spearman_rho": 0.459130294200458,
+          "pairwise_concordance": 0.6579446649128283,
+          "mae": 0.6630504600709344,
+          "rmse": 0.9632418760856298,
+          "r2": 0.1666321928393677,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__learning_rate": 0.03,
+            "reg__num_leaves": 15,
+            "reg__min_child_samples": 15
+          }
+        },
+        "xgboost": {
+          "spearman_rho": 0.47425436141744376,
+          "pairwise_concordance": 0.6633793344331981,
+          "mae": 0.657425849176242,
+          "rmse": 0.9595168024438384,
+          "r2": 0.17306537209770967,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__learning_rate": 0.03,
+            "reg__max_depth": 4,
+            "reg__subsample": 0.8
+          }
+        }
+      },
+      "heldout_test_results": {
+        "dummy_mean": {
+          "spearman_rho": 0.0,
+          "pairwise_concordance": 0.5,
+          "mae": 0.8013801264643604,
+          "rmse": 1.180919367120075,
+          "r2": -0.01791551882724307
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.32295856724536703,
+          "pairwise_concordance": 0.608960251515832,
+          "mae": 0.7610151330100878,
+          "rmse": 1.1269985550356874,
+          "r2": 0.07291839541900114
+        },
+        "ridge": {
+          "spearman_rho": 0.4359693939209646,
+          "pairwise_concordance": 0.6480949172842279,
+          "mae": 0.7510649724900886,
+          "rmse": 1.1066218821869283,
+          "r2": 0.10613948657170225
+        },
+        "random_forest": {
+          "spearman_rho": 0.5023650902967681,
+          "pairwise_concordance": 0.6734560970132495,
+          "mae": 0.6983659840063875,
+          "rmse": 1.0635582062985376,
+          "r2": 0.17435420926645717
+        },
+        "lightgbm": {
+          "spearman_rho": 0.4848316705425741,
+          "pairwise_concordance": 0.6685754921775582,
+          "mae": 0.7144596713994343,
+          "rmse": 1.0656725870242234,
+          "r2": 0.1710681365096316
+        },
+        "xgboost": {
+          "spearman_rho": 0.4577981160171192,
+          "pairwise_concordance": 0.659263417920503,
+          "mae": 0.7140161946730488,
+          "rmse": 1.0704463958617743,
+          "r2": 0.1636249018864261
+        }
+      },
+      "grouped_treeshap": {
+        "method": "treeshap",
+        "top_features": [
+          {
+            "feature": "active_speech_ratio",
+            "importance": 0.09650212158916918
+          },
+          {
+            "feature": "egemaps_equivalentSoundLevel_dBp",
+            "importance": 0.05087516234808799
+          },
+          {
+            "feature": "egemaps_slopeV500_1500_sma3nz_amean",
+            "importance": 0.029620458083663363
+          },
+          {
+            "feature": "vis_bs_mouthStretch_avg_min",
+            "importance": 0.02775588063423659
+          },
+          {
+            "feature": "egemaps_F0semitoneFrom27_5Hz_sma3nz_pctlrange0_2",
+            "importance": 0.026036597257870137
+          },
+          {
+            "feature": "egemaps_MeanUnvoicedSegmentLength",
+            "importance": 0.020938817544400596
+          },
+          {
+            "feature": "vis_eye_aspect_ratio_min",
+            "importance": 0.018892413094915957
+          },
+          {
+            "feature": "vis_bs_eyeLookDown_avg_max",
+            "importance": 0.01716664518025682
+          },
+          {
+            "feature": "egemaps_spectralFluxV_sma3nz_stddevNorm",
+            "importance": 0.016536549189904805
+          },
+          {
+            "feature": "vis_bs_eyeSquint_avg_min",
+            "importance": 0.014003839509500618
+          },
+          {
+            "feature": "vis_bs_cheekPuff_min",
+            "importance": 0.013268315432922591
+          },
+          {
+            "feature": "vis_bs_cheekPuff_max",
+            "importance": 0.012664284994520374
+          },
+          {
+            "feature": "vis_bs_jaw_avg_max",
+            "importance": 0.01167209706709627
+          },
+          {
+            "feature": "vis_bs_cheekSquint_avg_max",
+            "importance": 0.010790519648354988
+          },
+          {
+            "feature": "vis_gaze_iris_v_vel_mean",
+            "importance": 0.010774112694903094
+          }
+        ],
+        "grouped_importance": {
+          "facial_expressiveness": 0.303294807164243,
+          "gaze_eye_contact": 0.17778250910285565,
+          "vocal_pitch_energy": 0.16992432190897458,
+          "vocal_cadence_pauses": 0.1426664319555574,
+          "vocal_spectral_quality": 0.10405393057002826,
+          "other": 0.03938408564149475,
+          "head_stability": 0.035996648601085604,
+          "temporal_dynamics": 0.02689726505576073
+        }
+      }
+    },
+    "Facial Expression": {
+      "selected_model_name": "random_forest",
+      "best_full_model_name": "random_forest",
+      "prefer_simple_ridge5": false,
+      "spearman_gain_over_ridge5": 0.06022682789228556,
+      "n_dev": 1641,
+      "n_heldout_test": 366,
+      "dev_cv_results": {
+        "dummy_mean": {
+          "spearman_rho": -0.05601451205334023,
+          "pairwise_concordance": 0.48162928612832745,
+          "mae": 0.7779675081817412,
+          "rmse": 1.1668649968038447,
+          "r2": -0.0018942134824102563,
+          "best_params": {}
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.3368757868500757,
+          "pairwise_concordance": 0.6152832894873739,
+          "mae": 0.7319789794781705,
+          "rmse": 1.1011794469918317,
+          "r2": 0.10772887760942307,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "ridge": {
+          "spearman_rho": 0.3251856216096377,
+          "pairwise_concordance": 0.6102647850061682,
+          "mae": 0.8189695895910533,
+          "rmse": 1.2162286025307876,
+          "r2": -0.08845647992414962,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "random_forest": {
+          "spearman_rho": 0.39710261474236125,
+          "pairwise_concordance": 0.6361866648831022,
+          "mae": 0.721588600125237,
+          "rmse": 1.0818427125167194,
+          "r2": 0.13879034164814252,
+          "best_params": {
+            "reg__n_estimators": 250,
+            "reg__max_depth": 16,
+            "reg__min_samples_leaf": 5
+          }
+        },
+        "lightgbm": {
+          "spearman_rho": 0.3672018137367871,
+          "pairwise_concordance": 0.625539528247202,
+          "mae": 0.7425395335905349,
+          "rmse": 1.101511119872461,
+          "r2": 0.10719129637715208,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__learning_rate": 0.03,
+            "reg__num_leaves": 15,
+            "reg__min_child_samples": 15
+          }
+        },
+        "xgboost": {
+          "spearman_rho": 0.38927555833631033,
+          "pairwise_concordance": 0.6333247870869934,
+          "mae": 0.7306058833985484,
+          "rmse": 1.087597980456496,
+          "r2": 0.12960291312764705,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__learning_rate": 0.03,
+            "reg__max_depth": 4,
+            "reg__subsample": 0.8
+          }
+        }
+      },
+      "heldout_test_results": {
+        "dummy_mean": {
+          "spearman_rho": 0.0,
+          "pairwise_concordance": 0.5,
+          "mae": 0.777461079564061,
+          "rmse": 1.083329467047103,
+          "r2": -0.02098999335721241
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.39789518191980383,
+          "pairwise_concordance": 0.636237742345984,
+          "mae": 0.7047687725657459,
+          "rmse": 1.0098110459806466,
+          "r2": 0.11288360223395366
+        },
+        "ridge": {
+          "spearman_rho": 0.39425290064162755,
+          "pairwise_concordance": 0.6348154802006138,
+          "mae": 0.7648971267769773,
+          "rmse": 1.0653342274886264,
+          "r2": 0.012647718899625016
+        },
+        "random_forest": {
+          "spearman_rho": 0.5154071545335549,
+          "pairwise_concordance": 0.6803727823938918,
+          "mae": 0.669475845039936,
+          "rmse": 0.9609667275065591,
+          "r2": 0.19662729022744396
+        },
+        "lightgbm": {
+          "spearman_rho": 0.4517077400313077,
+          "pairwise_concordance": 0.6562242682835542,
+          "mae": 0.6993673140787315,
+          "rmse": 0.9723542585882161,
+          "r2": 0.177474417904539
+        },
+        "xgboost": {
+          "spearman_rho": 0.44795751936440237,
+          "pairwise_concordance": 0.6536492252414103,
+          "mae": 0.7018449336247182,
+          "rmse": 0.977244898061721,
+          "r2": 0.169179514171942
+        }
+      },
+      "grouped_treeshap": {
+        "method": "treeshap",
+        "top_features": [
+          {
+            "feature": "active_speech_ratio",
+            "importance": 0.18332139629433303
+          },
+          {
+            "feature": "egemaps_equivalentSoundLevel_dBp",
+            "importance": 0.07700399094286528
+          },
+          {
+            "feature": "vis_bs_mouthStretch_avg_min",
+            "importance": 0.023753450473633964
+          },
+          {
+            "feature": "egemaps_spectralFluxV_sma3nz_stddevNorm",
+            "importance": 0.016419635312982454
+          },
+          {
+            "feature": "egemaps_loudness_sma3_stddevFallingSlope",
+            "importance": 0.013336986960180638
+          },
+          {
+            "feature": "vis_bs_eyeBlink_avg_max",
+            "importance": 0.013064226501050876
+          },
+          {
+            "feature": "vis_bs_eyeWide_avg_min",
+            "importance": 0.012023317369606223
+          },
+          {
+            "feature": "egemaps_MeanUnvoicedSegmentLength",
+            "importance": 0.010803604822511019
+          },
+          {
+            "feature": "vis_bs_mouthSmile_avg_max",
+            "importance": 0.010316798167140203
+          },
+          {
+            "feature": "egemaps_F2bandwidth_sma3nz_stddevNorm",
+            "importance": 0.010302656389341379
+          },
+          {
+            "feature": "egemaps_loudnessPeaksPerSec",
+            "importance": 0.010164758926381797
+          },
+          {
+            "feature": "egemaps_loudness_sma3_meanRisingSlope",
+            "importance": 0.009527184709240046
+          },
+          {
+            "feature": "egemaps_loudness_sma3_meanFallingSlope",
+            "importance": 0.008681785749840158
+          },
+          {
+            "feature": "vis_eye_aspect_ratio_max",
+            "importance": 0.008640803197227948
+          },
+          {
+            "feature": "egemaps_slopeUV0_500_sma3nz_amean",
+            "importance": 0.008626200129682933
+          }
+        ],
+        "grouped_importance": {
+          "facial_expressiveness": 0.24432925852178486,
+          "vocal_cadence_pauses": 0.2173765095433442,
+          "vocal_pitch_energy": 0.1964771564658875,
+          "gaze_eye_contact": 0.13720931995347202,
+          "vocal_spectral_quality": 0.10471277476216481,
+          "other": 0.038991039813300016,
+          "head_stability": 0.03490423403788885,
+          "temporal_dynamics": 0.025999706902157818
+        }
+      }
+    },
+    "Overall Performance": {
+      "selected_model_name": "random_forest",
+      "best_full_model_name": "random_forest",
+      "prefer_simple_ridge5": false,
+      "spearman_gain_over_ridge5": 0.11257820418932196,
+      "n_dev": 1641,
+      "n_heldout_test": 366,
+      "dev_cv_results": {
+        "dummy_mean": {
+          "spearman_rho": -0.03512485202452063,
+          "pairwise_concordance": 0.4885420846895855,
+          "mae": 0.7894027781004538,
+          "rmse": 1.1597238424862375,
+          "r2": -0.001347700613857583,
+          "best_params": {}
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.37284541601197735,
+          "pairwise_concordance": 0.627141392072056,
+          "mae": 0.735960267070672,
+          "rmse": 1.0961817765637227,
+          "r2": 0.10537529084127806,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "ridge": {
+          "spearman_rho": 0.34765589294140753,
+          "pairwise_concordance": 0.6176717795514335,
+          "mae": 0.864069660366524,
+          "rmse": 1.8091298883875384,
+          "r2": -1.4367738783849853,
+          "best_params": {
+            "reg__alpha": 50.0
+          }
+        },
+        "random_forest": {
+          "spearman_rho": 0.4854236202012993,
+          "pairwise_concordance": 0.6674584949688619,
+          "mae": 0.6916990072092121,
+          "rmse": 1.0551781726389269,
+          "r2": 0.1710519181522825,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__max_depth": 10,
+            "reg__min_samples_leaf": 3
+          }
+        },
+        "lightgbm": {
+          "spearman_rho": 0.4465239978710057,
+          "pairwise_concordance": 0.6530629003730622,
+          "mae": 0.7195137226676412,
+          "rmse": 1.0739574060980388,
+          "r2": 0.14128342089831414,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__learning_rate": 0.03,
+            "reg__num_leaves": 15,
+            "reg__min_child_samples": 15
+          }
+        },
+        "xgboost": {
+          "spearman_rho": 0.46509511840844603,
+          "pairwise_concordance": 0.6597289725182444,
+          "mae": 0.7092422496561448,
+          "rmse": 1.0679678116487412,
+          "r2": 0.15083505010642106,
+          "best_params": {
+            "reg__n_estimators": 200,
+            "reg__learning_rate": 0.03,
+            "reg__max_depth": 4,
+            "reg__subsample": 0.8
+          }
+        }
+      },
+      "heldout_test_results": {
+        "dummy_mean": {
+          "spearman_rho": 0.0,
+          "pairwise_concordance": 0.5,
+          "mae": 0.8753820106972248,
+          "rmse": 1.375078338439063,
+          "r2": -0.018633631074829404
+        },
+        "ridge_5_handcrafted": {
+          "spearman_rho": 0.37258939189556833,
+          "pairwise_concordance": 0.6272550340594356,
+          "mae": 0.798412658349081,
+          "rmse": 1.2868987759389157,
+          "r2": 0.1078211885594278
+        },
+        "ridge": {
+          "spearman_rho": 0.4056509084745766,
+          "pairwise_concordance": 0.6383337076128452,
+          "mae": 0.8225074241446827,
+          "rmse": 1.2808318422297358,
+          "r2": 0.11621350476149317
+        },
+        "random_forest": {
+          "spearman_rho": 0.5170521899794673,
+          "pairwise_concordance": 0.6813309379444569,
+          "mae": 0.7497093806375593,
+          "rmse": 1.2231378642851347,
+          "r2": 0.19403914172750747
+        },
+        "lightgbm": {
+          "spearman_rho": 0.4818918519529514,
+          "pairwise_concordance": 0.6699378696010181,
+          "mae": 0.7725078678602796,
+          "rmse": 1.2310100789872842,
+          "r2": 0.18363129712353632
+        },
+        "xgboost": {
+          "spearman_rho": 0.5023063477722898,
+          "pairwise_concordance": 0.6770192379669137,
+          "mae": 0.7505846400558217,
+          "rmse": 1.2202189696770165,
+          "r2": 0.19788123974939476
+        }
+      },
+      "grouped_treeshap": {
+        "method": "treeshap",
+        "top_features": [
+          {
+            "feature": "egemaps_equivalentSoundLevel_dBp",
+            "importance": 0.1719621864926043
+          },
+          {
+            "feature": "active_speech_ratio",
+            "importance": 0.16858942702479146
+          },
+          {
+            "feature": "egemaps_MeanUnvoicedSegmentLength",
+            "importance": 0.04051396973858488
+          },
+          {
+            "feature": "vis_bs_mouthStretch_avg_min",
+            "importance": 0.03505413844679566
+          },
+          {
+            "feature": "egemaps_loudness_sma3_pctlrange0_2",
+            "importance": 0.011262495872346191
+          },
+          {
+            "feature": "egemaps_F2amplitudeLogRelF0_sma3nz_amean",
+            "importance": 0.011222858055439475
+          },
+          {
+            "feature": "egemaps_spectralFlux_sma3_stddevNorm",
+            "importance": 0.009783908930460014
+          },
+          {
+            "feature": "vis_bs_eyeLookDown_avg_max",
+            "importance": 0.009423681162842732
+          },
+          {
+            "feature": "egemaps_spectralFluxV_sma3nz_stddevNorm",
+            "importance": 0.007018569303742532
+          },
+          {
+            "feature": "egemaps_loudness_sma3_meanFallingSlope",
+            "importance": 0.006797660418135679
+          },
+          {
+            "feature": "vis_eye_aspect_ratio_min",
+            "importance": 0.006562364595266875
+          },
+          {
+            "feature": "vis_bs_eyeLookUp_avg_min",
+            "importance": 0.006264795041735134
+          },
+          {
+            "feature": "egemaps_F2bandwidth_sma3nz_stddevNorm",
+            "importance": 0.0062517135867872844
+          },
+          {
+            "feature": "egemaps_StddevVoicedSegmentLengthSec",
+            "importance": 0.0061193279443559415
+          },
+          {
+            "feature": "vis_bs_eyeSquint_avg_min",
+            "importance": 0.006069955230343201
+          }
+        ],
+        "grouped_importance": {
+          "vocal_pitch_energy": 0.2682396977628615,
+          "vocal_cadence_pauses": 0.22799261932894424,
+          "facial_expressiveness": 0.20723202670685384,
+          "gaze_eye_contact": 0.12244484708840676,
+          "vocal_spectral_quality": 0.08831326789159932,
+          "other": 0.041489963223242436,
+          "head_stability": 0.02630921289757068,
+          "temporal_dynamics": 0.01797836510052124
+        }
+      }
+    }
+  }
+}

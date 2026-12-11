@@ -40,3 +40,45 @@ emotion_calibration:
   # Cross-domain safe inference default (`0.58 * P_vis + 0.42 * P_aud`); see domain-shift audit in ML_PIPELINE_DESIGN.md.
   default_fusion_mode: "late_fusion_weighted"
   neutral_margin_tau: 0.45
+
+stt:
+  backend: "faster_whisper"
+  model_size: "small"
+  device: "auto"
+  compute_type: "auto"
+  language: "id"
+  # Retain natural Indonesian hesitation sounds during decoding for Sprint 3 filler analysis.
+  initial_prompt: "Eh, jadi, emm, anu, eee, kayak, menurut saya, sebenarnya sih waktu itu saya mengerjakan proyeknya."
+  vad_filter: false
+  word_timestamps: true
+
+filler_detector:
+  min_untranscribed_vad_sec: 0.25
+  max_untranscribed_vad_sec: 3.0
+  word_pad_sec: 0.12
+  min_prolonged_word_sec: 0.38
+  max_pitch_std_hz: 14.0
+  min_voiced_ratio: 0.35
+  min_rms: 0.008
+  merge_gap_sec: 0.35
+  consecutive_repeat_gap_sec: 1.2
+  event_match_tolerance_sec: 0.75
+  lexical_fillers:
+    - "eh"
+    - "em"
+    - "emm"
+    - "emmm"
+    - "eee"
+    - "uh"
+    - "uhm"
+    - "um"
+    - "umm"
+    - "anu"
+    - "hmm"
+    - "eung"
+  consecutive_repeat_words:
+    - "itu"
+    - "yang"
+    - "jadi"
+    - "apa"
+    - "saya"

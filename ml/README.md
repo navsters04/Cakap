@@ -22,31 +22,39 @@ Platform latihan wawancara kerja berbahasa Indonesia berbasis video (**Cakap**),
   - Perbandingan 4 eksperimen: **Exp 1A (Visual-Only)**, **Exp 1B (Audio-Only)**, **Exp 1C (Early Fusion)**, **Exp 1D (Late Fusion)** + ablation `all` vs `drop_hi` vs `high_rater_agreement`.
 - **Colab Notebooks (`notebooks_colab/`) & Tests (`tests/test_cremad_pipeline.py`).**
 
-### Hasil Terbaru Sprint 1 (`CREMA-D`, Skenario `all` & Ablasi)
+### Hasil Sprint 1 (`CREMA-D`, Skenario `all` & Ablasi — `1.230` Klip / `15` Aktor *Unseen*)
 - **Ekstraksi Batch (`01_extract_cremad_drive.ipynb`):** `7.442 / 7.442` klip sukses (`0` error), rata-rata `face_detected_ratio = 0.9998`, median `active_speech_sec = 1.468s` (`7.441` klip lolos filter kualitas training).
-- **Model Terpilih per Jalur (`Dev CV 5-Fold GroupKFold`):**
-  - `Visual-Only` (`202` fitur, & *visual fallback*): **`LogisticRegression` (`C=0.2`)** — Held-Out **`65,94%`** (`F1: 0,6615`).
-  - `Audio-Only` (`88` fitur): **`XGBoost`** (`300` trees) — Held-Out **`53,90%`** (`F1: 0,5389`).
-  - `Early Fusion` (`290` fitur): **`LightGBM`** (`300` trees) — Held-Out **`71,79%`** (`F1: 0,7205`), dan tertinggi pada `high_rater_agreement` (**`73,53%`**).
-  - `Late Fusion Stacking` (**Juara *In-Domain* Skenario `all`**): Meta-model **`LogisticRegression`** menggabungkan `visual_model` + `audio_model` $\rightarrow$ Held-Out **`72,68%`** (`F1: 0,7296`), serta **`72,03%`** pada `drop_hi` (seluruh hasil melampaui benchmark penilai manusia `~63,6%`).
-  - `Late Fusion Weighted` (**Default Inferensi Produksi Lintas Domain**): Pembobotan CV **`0,58 × P_visual + 0,42 × P_audio`** $\rightarrow$ Held-Out **`71,22%`** (`F1: 0,7152`; `73,42%` pada `high_rater_agreement`). Dipilih sebagai *default* inferensi di `configs/extractors.yaml` & `cremad_pipeline.py` pasca-audit *domain shift*.
+- **Hasil *Held-Out Test* (`Dev CV 5-Fold GroupKFold`):**
+  - `Visual-Only` (`202` fitur, & *visual fallback*): **`LogisticRegression` (`C=0.2`)** — **`65,94%`** (`Macro-F1: 0,6615`).
+  - `Audio-Only` (`88` fitur): **`XGBoost`** (`300` trees) — **`53,90%`** (`Macro-F1: 0,5389`).
+  - `Early Fusion` (`290` fitur): **`LightGBM`** (`300` trees) — **`71,79%`** (`Macro-F1: 0,7205`), dan `73,53%` pada subset `high_rater_agreement` *(subset lebih mudah karena `agreement >= 0,5` disaring sebelum split)*.
+  - `Late Fusion Weighted` (**Default Inferensi Produksi Lintas Domain**): Pembobotan CV **`0,58 × P_visual + 0,42 × P_audio`** $\rightarrow$ **`71,22%`** (`Macro-F1: 0,7152`; `71,08%` pada `drop_hi`).
+  - `Late Fusion Stacking` (meta **`LogisticRegression`**): **`72,68%`** (`894/1.230`, `Macro-F1: 0,7296`), serta `72,03%` pada `drop_hi`.
+  - **Catatan Kritis:** Selisih antar tiga model *fusion* (`11–18` klip pada `15` aktor) berada dalam *sampling noise* sehingga setara secara statistik; angka `~71–73%` sebanding dengan referensi *crowd-sourced* `CREMA-D` (`~63,6%`, Cao et al., 2014) tanpa mengklaim melampaui manusia secara umum maupun menyamai SOTA *deep learning* modern (`80%+`), dan bootstrap CI per aktor / breakdown gender belum ditambahkan.
 - **Artefak Lokal (`models/cremad_emotion/`):** Ketujuh file skenario `all` sudah tersimpan di lokal (`feature_schema.json`, `metrics_summary.json`, serta 5 `.joblib` yang diabaikan `.gitignore`).
 
-### Audit *Domain Shift* Model 1 pada Video Wawancara Nyata (`RecruitView`, `n = 200` Klip)
+### Audit Perilaku Lintas Domain (`RecruitView`, `n = 200` Klip Tanpa Label Emosi)
 - Ketika Model 1 diuji *out-of-domain* pada `200` klip sampel `RecruitView` (`evaluate_domain_shift`, klip penuh `median active_speech_sec = 21,548s`, `tau = 0,45`):
   - `Audio-Only` (`XGBoost`) memprediksi **`83,0%` `ANG`** + `11,5%` `DIS` (`0,5% NEU`); `Visual-Only` (`LogReg`) memprediksi mentah **`67,5%` `DIS`** + `26,5%` `SAD` (`1,5% NEU` mentah; `33,5%` terkalibrasi).
-  - **`late_fusion_stacking`** (*juara in-domain* `72,68%`): menguatkan ketidaksepakatan visual (`DIS`) & audio (`ANG`) hingga melabeli **`91,0%` klip wawancara sebagai emosi negatif** (`DIS 58,5%`, `ANG 30,5%`, `NEU 9,0%`, `shift_rate = 0,09`). **`early_fusion`** (`LightGBM`) masih menghasilkan **`84,0%` negatif** (`ANG 46,0%`, `DIS 34,5%`, `NEU 15,0%`).
-  - **`late_fusion_weighted`** (`0,58 Vis + 0,42 Aud`): ketidaksepakatan modalitas teredam ke bawah `tau = 0,45` sehingga **`79,5%` klip diselamatkan sebagai `NEU` (*Tenang / Fokus*)** (`ANG 10,5%`, `DIS 9,5%`, `SAD 0,5%`; `shift_rate = 0,795`). Karena itu, `default_fusion_mode` resmi diubah menjadi **`late_fusion_weighted`** (korban akurasi studio hanya `-1,46%`, menekan negatif palsu wawancara dari **`91,0%` $\rightarrow$ `20,5%`**; uji per *window* `4,0s` dijadwalkan pada *Golden Set* Sprint 4).
+  - **`late_fusion_stacking`** memprediksi **`91,0%` klip sebagai emosi negatif** (`DIS 58,5%`, `ANG 30,5%`, `NEU 9,0%`, `shift_rate = 0,09`); **`early_fusion`** menghasilkan **`84,0%` negatif** (`NEU 15,0%`).
+  - **`late_fusion_weighted`** (`0,58 Vis + 0,42 Aud`): perataan bobot menurunkan puncak kelas negatif ke bawah `tau = 0,45`, menggeser **`79,5%` klip ke `NEU`** (`ANG 10,5%`, `DIS 9,5%`, `SAD 0,5%`; `shift_rate = 0,795`). Karena `RecruitView` tidak memiliki label ground-truth emosi, pemilihan `default_fusion_mode: "late_fusion_weighted"` bersifat **mitigasi risiko konservatif *post-hoc*** (dengan risiko *collapse* ke `NEU` dan kebutuhan validasi pada klip Indonesia berlabel di Sprint 3–4).
 
-### Hasil Terbaru Sprint 2 (`AI4A-lab/RecruitView` — Training Model 2 Selesai)
+### Hasil Sprint 2 (`AI4A-lab/RecruitView` — Training Model 2 Selesai)
 - **Ekstraksi Batch (`03_extract_recruitview_drive.ipynb`):** `2.011 / 2.011` klip sukses (`0` error), rata-rata `face_detected_ratio = 0.9976`, `audio_valid = 2.011/2.011`, median `active_speech_sec = 21.548s` (`372` kolom), plus sampel `recruitview_sample_features.parquet`.
-- **Hasil Held-Out Test (`04_train_eval_recruitview.ipynb`, *unseen* `user_no`, `prefer_simple_ridge5 = False` di semua target):**
-  - `Overall Performance`: **`RandomForest`** — Spearman $\rho$ **`0,517`** (`Concordance 68,13%` vs `Ridge 5 Fitur` `0,373` / `62,73%`).
+- **Hasil Held-Out Test (`GroupShuffleSplit` internal `18% user_no`, `~362` klip pada `4` target; *bukan* split resmi `1.404/290/317` & `12` target):**
+  - `Overall Performance`: **`RandomForest`** — Spearman $\rho$ **`0,517`** (`Concordance 68,13%` vs baseline minimal `Ridge 5 Fitur` `0,373` / `62,73%`).
   - `Facial Expression`: **`RandomForest`** — Spearman $\rho$ **`0,515`** (`Concordance 68,04%` vs `Ridge 5 Fitur` `0,398` / `63,62%`).
   - `Speaking Skills`: **`RandomForest`** — Spearman $\rho$ **`0,508`** (`Concordance 67,60%` vs `Ridge 5 Fitur` `0,341` / `61,69%`).
-  - `Confidence Score`: **`XGBoost`** *(via Dev CV; RF test `0,502`)* — Spearman $\rho$ **`0,458`** (`Concordance 65,93%` vs `Ridge 5 Fitur` `0,323` / `60,90%`).
+  - `Confidence Score`: **`XGBoost`** *(via Dev CV; RF test `0,502` dalam noise sampel)* — Spearman $\rho$ **`0,458`** (`Concordance 65,93%` vs `Ridge 5 Fitur` `0,323` / `60,90%`).
+  - **Keterbatasan:** Concordance `~66–68%` berarti **~1 dari 3 pasangan salah urut** (hanya untuk kategori/persentil indikatif), baseline kuat berbasis *text transcript* (`Whisper`) / *embedding pre-trained* belum dibandingkan, dan data berlabel dari wawancara bahasa Inggris.
 - **`Grouped TreeSHAP` (`04_train_eval_recruitview.ipynb` Sel 4, `method: treeshap`):** `Speaking Skills` dipimpin `vocal_cadence_pauses` (`24,9%`), `Confidence Score` oleh `facial_expressiveness` + `gaze_eye_contact` (`30,3%` + `17,8%` = `48,1%`), `Facial Expression` oleh `facial_expressiveness` (`24,4%`), dan `Overall Performance` oleh `vocal_pitch_energy` (`26,8%`) + `vocal_cadence_pauses` (`22,8%`). Tingginya `active_speech_ratio` & `egemaps_equivalentSoundLevel_dBp` lintas target menjadi pengingat bahwa SHAP Model 2 bersifat observasional (*summary context*), sementara umpan balik kausal ber-timestamp tetap berada di **Lapis 1**.
-- **Demo Persentil & Ekspor *Bundle* (`Sel 5`, `15 MB`):** Pengujian 3 sampel memetakan skor mentah (`-0,94` s.d. `+0,30`) ke persentil `0–100` (`clip_id=1`: `14,2–27,8`; `clip_id=2`: `31,1–40,5`; `clip_id=3`: `57,2–61,7`), dan seluruh 6 file artefak (`feature_schema.json` `242K`, `metrics_summary.json` `26K`, plus 4 `.joblib` `325K`–`5,6M`) telah diekspor di Colab & Drive (*tinggal disalin ke lokal `models/recruitview_evaluator/` + verifikasi `pytest` Colab*).
+- **Demo Persentil, Ekspor *Bundle*, & Artefak:** Pengujian 3 sampel memetakan skor mentah (`-0,94` s.d. `+0,30`) ke persentil `0–100` (`clip_id=1`: `14,2–27,8`; `clip_id=2`: `31,1–40,5`; `clip_id=3`: `57,2–61,7`), ke-6 file *bundle* Model 2 (`15 MB`) kini tersimpan di Drive & lokal (`models/recruitview_evaluator/`), dan `15 passed in 8.71s` (`pytest` Colab).
+
+### Modul Sprint 3 (`STT` Bahasa Indonesia, *Acoustic-First Filler*, & Rubrik `Ollama Qwen2.5` — Siap Uji Colab)
+- **STT & Jeda (`src/extractors/stt_whisper.py`, `audio_opensmile.py`):** Pembungkus `faster-whisper` berbahasa Indonesia (`word_timestamps=True`, `initial_prompt` gumaman alami, `WPM`), ditambah `extract_long_pauses` bertimestamp (`>= 1,5s`).
+- **Acoustic-First Filler Detector (`src/extractors/filler_detector.py`):** Mendeteksi segmen suara aktif `Silero VAD` tanpa kata di transkrip + kestabilan pitch (*normalized autocorrelation*) + pengulangan beruntun (mis. `"itu... itu..."`, tanpa menandai `"itu"` tunggal), serta metrik event-level `Precision/Recall/F1`.
+- **Rubrik & Evaluator Privasi-First (`configs/rubrics.yaml`, `src/content/rubric_evaluator.py`):** Mendukung tipe soal `intro`, `behavioral` (**STAR**), dan `technical` (**non-STAR**), jalur privat lokal `Ollama Qwen2.5` (`temperature=0`), gerbang UU PDP (`allow_cloud_api=false` default + anonimisasi PII bila *opt-in*), validasi JSON ketat, *cache* SHA-256, & *fallback* aturan deterministik.
+- **Evaluasi Golden Set Indonesia (`src/content/golden_eval.py`, `notebooks_colab/05_eval_sprint3_content_id.ipynb`, `tests/test_sprint3_content.py`):** Menunggu push ke `ml-tyan` dan eksekusi `!python -m pytest -v` di Colab.
 
 ---
 

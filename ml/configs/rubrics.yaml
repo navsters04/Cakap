@@ -1,0 +1,162 @@
+llm:
+  provider: "ollama_local"
+  ollama_base_url: "http://localhost:11434"
+  model: "qwen2.5:7b-instruct"
+  temperature: 0.0
+  timeout_sec: 45
+  allow_cloud_api: false
+  cloud_api_url: ""
+  cache_dir: ".cache/content_eval"
+
+default_by_type:
+  intro:
+    question_type: "intro"
+    title: "Perkenalan Diri & Ringkasan Profil"
+    prompt_template: "Ceritakan secara singkat latar belakang, keahlian utama, dan pencapaian yang paling relevan dengan posisi yang Anda lamar."
+    scoring_notes: "Fokus pada kejelasan ringkasan profil, relevansi pengalaman, dan durasi ringkas; tidak dinilai dengan kerangka STAR."
+    criteria:
+      - id: "profile_clarity"
+        label: "Ringkasan Latar Belakang Jelas"
+        description: "Menyebutkan identitas/posisi, latar belakang pendidikan atau pengalaman kerja inti secara runtut."
+        weight: 0.35
+        keywords: ["pengalaman", "latar belakang", "lulusan", "bekerja", "peran", "fokus", "bidang", "saat ini"]
+      - id: "relevant_skills_impact"
+        label: "Keahlian & Pengalaman Kunci Relevan"
+        description: "Menonjolkan keahlian teknis/profesional atau proyek/pencapaian nyata yang relevan dengan wawancara."
+        weight: 0.40
+        keywords: ["proyek", "sistem", "mengembangkan", "membangun", "hasil", "pencapaian", "keahlian", "tim"]
+      - id: "motivation_role_fit"
+        label: "Kesesuaian Minat & Tujuan Karier"
+        description: "Menjelaskan alasan melamar atau arah kontribusi yang ingin diberikan pada peran target."
+        weight: 0.25
+        keywords: ["tertarik", "tujuan", "kontribusi", "posisi", "perusahaan", "belajar", "berkembang", "solusi"]
+
+  behavioral:
+    question_type: "behavioral"
+    title: "Pertanyaan Perilaku (Kerangka STAR)"
+    prompt_template: "Ceritakan pengalaman nyata Anda menghadapi tantangan atau konflik kerja dan bagaimana hasilnya."
+    scoring_notes: "Gunakan kerangka STAR (Situation, Task, Action, Measurable Result) tanpa mengarang detail yang tidak diucapkan."
+    criteria:
+      - id: "situation"
+        label: "Situation (Konteks Masalah)"
+        description: "Menjelaskan konteks situasi, proyek, atau permasalahan spesifik yang dihadapi."
+        weight: 0.20
+        keywords: ["waktu itu", "ketika", "saat", "kasus", "masalah", "tantangan", "kondisi", "di tim", "di proyek"]
+      - id: "task"
+        label: "Task (Tanggung Jawab)"
+        description: "Menjelaskan tugas, target, atau peran tanggung jawab pribadi dalam situasi tersebut."
+        weight: 0.20
+        keywords: ["tugas saya", "tanggung jawab", "harus", "target", "peran saya", "ditugaskan", "fokus saya"]
+      - id: "action"
+        label: "Action (Langkah Nyata)"
+        description: "Menjelaskan langkah konkret yang dilakukan sendiri secara terstruktur untuk menyelesaikan masalah."
+        weight: 0.35
+        keywords: ["saya melakukan", "langkah", "mengambil inisiatif", "menganalisis", "berkoordinasi", "mengubah", "membuat", "diskusi"]
+      - id: "measurable_result"
+        label: "Result (Hasil Terukur)"
+        description: "Menyebutkan dampak akhir atau hasil terukur (waktu, angka, persentase, keberhasilan tim)."
+        weight: 0.25
+        keywords: ["hasilnya", "berdampak", "meningkat", "turun", "persen", "%", "selesai", "tepat waktu", "berhasil", "efisien"]
+
+  technical:
+    question_type: "technical"
+    title: "Pertanyaan Teknis Konsep & Trade-Off"
+    prompt_template: "Jelaskan konsep teknis utama, cara kerjanya, serta trade-off penggunaannya dalam sistem nyata."
+    scoring_notes: "Evaluasi akurasi definisi, mekanisme kerja, dan analisis trade-off/contoh nyata. JANGAN paksa memakai struktur STAR."
+    criteria:
+      - id: "definition_concept"
+        label: "Definisi & Konsep Inti Tepat"
+        description: "Mendefinisikan konsep atau komponen teknis yang ditanyakan secara jelas dan akurat."
+        weight: 0.30
+        keywords: ["adalah", "merupakan", "konsep", "berfungsi", "tujuan", "arsitektur", "komponen", "prinsip"]
+      - id: "mechanism_workflow"
+        label: "Mekanisme & Alur Kerja"
+        description: "Menjelaskan bagaimana proses/mekanisme teknis tersebut bekerja secara runtut."
+        weight: 0.40
+        keywords: ["cara kerja", "alur", "proses", "ketika", "request", "data", "mengirim", "memvalidasi", "menyimpan", "latency"]
+      - id: "tradeoff_usecase"
+        label: "Trade-Off & Contoh Kasus Nyata"
+        description: "Menyebutkan kelebihan, kekurangan, batasan, atau skenario kapan memilih pendekatan tersebut."
+        weight: 0.30
+        keywords: ["kelebihan", "kekurangan", "trade-off", "dibanding", "risiko", "cocok", "kompleksitas", "skalabilitas", "biaya"]
+
+questions:
+  q_intro_01:
+    question_type: "intro"
+    title: "Perkenalan Diri (30-60 Detik)"
+    prompt_template: "Silakan perkenalkan diri Anda, latar belakang utama Anda, dan mengapa Anda tertarik dengan posisi ini."
+    scoring_notes: "Ringkas, relevan, tidak dinilai dengan STAR."
+    criteria:
+      - id: "profile_clarity"
+        label: "Ringkasan Latar Belakang Jelas"
+        description: "Menyebutkan nama/latar belakang pendidikan atau pengalaman inti secara ringkas."
+        weight: 0.35
+        keywords: ["nama saya", "lulusan", "mahasiswa", "bekerja", "pengalaman", "latar belakang", "bidang"]
+      - id: "relevant_skills_impact"
+        label: "Keahlian & Pengalaman Kunci Relevan"
+        description: "Menyebutkan 1-2 proyek atau keahlian inti yang mendukung posisi target."
+        weight: 0.40
+        keywords: ["proyek", "keahlian", "mengembangkan", "membangun", "python", "sistem", "analisis", "tim"]
+      - id: "motivation_role_fit"
+        label: "Motivasi & Ketertarikan Peran"
+        description: "Menghubungkan minat dan tujuan kontribusi dengan posisi yang dilamar."
+        weight: 0.25
+        keywords: ["tertarik", "kontribusi", "posisi", "mengembangkan", "belajar", "solusi"]
+
+  q_behav_01:
+    question_type: "behavioral"
+    title: "Menyelesaikan Tantangan Teknis / Deadline Ketat (STAR)"
+    prompt_template: "Ceritakan situasi ketika Anda harus menghadapi masalah mendesak atau deadline ketat dalam proyek. Bagaimana Anda mengatasinya?"
+    scoring_notes: "Nilai kelengkapan unsur STAR (Situation, Task, Action, Result terukur)."
+    criteria_ref_type: "behavioral"
+
+  q_behav_02:
+    question_type: "behavioral"
+    title: "Perbedaan Pendapat atau Kerja Sama Tim (STAR)"
+    prompt_template: "Ceritakan pengalaman ketika Anda memiliki perbedaan pendapat di tim dan bagaimana Anda menyelesaikannya."
+    scoring_notes: "Nilai kelengkapan STAR dengan penekanan pada komunikasi/tindakan kolaboratif dan hasil akhir."
+    criteria_ref_type: "behavioral"
+
+  q_tech_01:
+    question_type: "technical"
+    title: "Optimasi Pipeline / Evaluasi Model & Skew"
+    prompt_template: "Jelaskan bagaimana Anda mencegah data leakage dan training-serving skew pada pipeline Machine Learning."
+    scoring_notes: "Evaluasi definisi leakage/skew, mekanisme pencegahannya (group split, pipeline fit, normalisasi konsisten), dan trade-off. Jangan paksa STAR."
+    criteria:
+      - id: "definition_concept"
+        label: "Definisi Leakage vs Skew Tepat"
+        description: "Membedakan kebocoran informasi uji ke training vs perbedaan distribusi fitur antara training dan inferensi."
+        weight: 0.30
+        keywords: ["leakage", "kebocoran", "skew", "training", "serving", "inferensi", "distribusi", "validasi"]
+      - id: "mechanism_workflow"
+        label: "Mekanisme Pencegahan Konkret"
+        description: "Menjelaskan langkah teknis seperti group split per speaker/user, fit scaler di dalam fold/pipeline, atau kesamaan ekstraksi fitur."
+        weight: 0.40
+        keywords: ["split", "group", "fold", "pipeline", "scaler", "normalisasi", "test", "fit", "transform"]
+      - id: "tradeoff_usecase"
+        label: "Trade-Off & Dampak Produksi"
+        description: "Membahas dampak ke generalisasi, latensi/komputasi, atau risiko overfit terhadap kondisi dunia nyata."
+        weight: 0.30
+        keywords: ["overfit", "generalisasi", "akurasi", "trade-off", "domain", "latensi", "nyata", "produksi"]
+
+  q_tech_02:
+    question_type: "technical"
+    title: "Arsitektur REST API / Caching & Database Trade-Off"
+    prompt_template: "Kapan Anda memilih menggunakan caching dan mekanisme apa yang perlu dijaga agar data tidak stale?"
+    scoring_notes: "Evaluasi konsep cache, mekanisme invalidation/TTL, dan trade-off konsistensi vs latensi. Jangan paksa STAR."
+    criteria:
+      - id: "definition_concept"
+        label: "Konsep & Tujuan Caching"
+        description: "Menjelaskan fungsi caching untuk mengurangi latensi dan beban pembacaan database berulang."
+        weight: 0.30
+        keywords: ["cache", "caching", "memori", "redis", "latensi", "cepat", "beban", "read"]
+      - id: "mechanism_workflow"
+        label: "Mekanisme TTL / Invalidation"
+        description: "Menjelaskan strategi seperti TTL, cache-aside, write-through, atau invalidasi saat update."
+        weight: 0.40
+        keywords: ["ttl", "expire", "invalidate", "invalidation", "cache-aside", "write-through", "hit", "miss", "key"]
+      - id: "tradeoff_usecase"
+        label: "Trade-Off Konsistensi vs Kecepatan"
+        description: "Menyebutkan risiko stale data, penggunaan memori, atau kapan data tidak cocok di-cache."
+        weight: 0.30
+        keywords: ["stale", "konsistensi", "memori", "trade-off", "transaksi", "real-time", "biaya"]

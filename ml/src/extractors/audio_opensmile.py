@@ -57,6 +57,31 @@ def normalize_audio_rms(wav_1d: np.ndarray, target_rms: float = 0.08) -> np.ndar
     return scaled.astype(np.float32)
 
 
+def extract_long_pauses(
+    speech_ts: list[dict[str, int]],
+    sample_rate: int = 16000,
+    long_pause_sec: float = 1.5,
+) -> list[dict[str, float]]:
+    """Convert Silero VAD sample intervals into timestamped pauses >= `long_pause_sec`."""
+    if not speech_ts or sample_rate <= 0:
+        return []
+    ordered = sorted(speech_ts, key=lambda item: int(item["start"]))
+    pauses: list[dict[str, float]] = []
+    for prev, curr in zip(ordered, ordered[1:]):
+        start_s = int(prev["end"]) / float(sample_rate)
+        end_s = int(curr["start"]) / float(sample_rate)
+        dur = end_s - start_s
+        if dur >= float(long_pause_sec):
+            pauses.append(
+                {
+                    "start_sec": round(start_s, 2),
+                    "end_sec": round(end_s, 2),
+                    "duration_sec": round(dur, 2),
+                }
+            )
+    return pauses
+
+
 class AudioProsodyExtractor:
     """Extracts VAD pause stats and VAD-masked openSMILE eGeMAPSv02 acoustic features."""
 
