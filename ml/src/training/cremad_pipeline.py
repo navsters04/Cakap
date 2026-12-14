@@ -325,6 +325,128 @@ def assert_no_group_leakage(
             )
 
 
+def _emotion_to_group_map(grouping: dict[str, Any]) -> dict[str, str]:
+    """Invert a resolved grouping into an `emotion -> group` lookup."""
+    return {emo: group for group, emotions in grouping["groups"].items() for emo in emotions}
+
+
+def resolve_emotion_grouping(
+    grouping_cfg: dict[str, Any] | None,
+    scheme: str | None = None,
+) -> dict[str, Any] | None:
+    """Validate the configured emotion grouping; `None` means plain 6-class training.
+
+    Every CREMA-D emotion must belong to exactly one group. Grouping therefore only relabels
+    clips (none are dropped), so the actor split stays identical to the 6-class run.
+    """
+    cfg = grouping_cfg or {}
+    name = scheme if scheme is not None else cfg.get("active")
+    if not name:
+        return None
+
+    schemes = cfg.get("schemes") or {}
+    if name not in schemes:
+        raise ValueError(f"Unknown grouping scheme '{name}'. Available: {sorted(schemes)}")
+
+    groups: dict[str, list[str]] = {}
+    owner: dict[str, str] = {}
+    for group_name, emotions in ((schemes[name] or {}).get("groups") or {}).items():
+        members = [str(emo).upper() for emo in (emotions or [])]
+        if not members:
+            raise ValueError(f"Group '{group_name}' in scheme '{name}' has no emotions.")
+        for emo in members:
+            if emo not in VALID_EMOTIONS:
+                raise ValueError(
+                    f"Unknown emotion '{emo}' in group '{group_name}' of scheme '{name}'."
+                )
+            if emo in owner:
+                raise ValueError(
+                    f"Emotion '{emo}' is assigned to both '{owner[emo]}' and "
+                    f"'{group_name}' in scheme '{name}'."
+                )
+            owner[emo] = str(group_name)
+        groups[str(group_name)] = members
+
+    if len(groups) < 2:
+        raise ValueError(f"Scheme '{name}' needs at least two groups.")
+    missing = [emo for emo in VALID_EMOTIONS if emo not in owner]
+    if missing:
+        raise ValueError(f"Scheme '{name}' must assign every emotion; missing {missing}.")
+    return {"scheme": str(name), "groups": groups}
+
+
+def add_emotion_group_column(
+    df: pd.DataFrame,
+    grouping: dict[str, Any],
+    source_col: str = "emotion",
+    target_col: str = "emotion_group",
+) -> pd.DataFrame:
+    """Return a copy of `df` whose `target_col` holds the group of each row's emotion."""
+    if source_col not in df.columns:
+        raise ValueError(f"Column '{source_col}' not found; cannot derive '{target_col}'.")
+    labels = df[source_col].astype(str).str.upper()
+    mapped = labels.map(_emotion_to_group_map(grouping))
+    if mapped.isna().any():
+        unknown = sorted(labels[mapped.isna()].unique())
+        raise ValueError(f"Emotions without a group in scheme '{grouping['scheme']}': {unknown}")
+    out = df.copy()
+    out[target_col] = mapped
+    return out
+
+
+def aggregate_probabilities_by_group(
+    probs: np.ndarray,
+    classes: Sequence[str],
+    grouping: dict[str, Any],
+) -> tuple[np.ndarray, list[str]]:
+    """Sum per-emotion probabilities into group probabilities (columns in sorted group order)."""
+    probs = np.asarray(probs, dtype=np.float64)
+    if probs.ndim != 2 or probs.shape[1] != len(classes):
+        raise ValueError("`probs` must have one column per entry in `classes`.")
+
+    col = {emo: i for i, emo in enumerate(classes)}
+    mapping = _emotion_to_group_map(grouping)
+    unassigned = [emo for emo in classes if emo not in mapping]
+    absent = [emo for emo in mapping if emo not in col]
+    if unassigned or absent:
+        raise ValueError(
+            f"Grouping and classes disagree (classes without group: {unassigned}; "
+            f"grouped emotions without class: {absent})."
+        )
+
+    group_names = sorted(grouping["groups"])
+    grouped = np.column_stack(
+        [probs[:, [col[emo] for emo in grouping["groups"][g]]].sum(axis=1) for g in group_names]
+    )
+    return grouped, group_names
+
+
+def adjust_probabilities_to_prior(
+    probs: np.ndarray,
+    train_prior: Sequence[float],
+    target_prior: Sequence[float] | None = None,
+) -> np.ndarray:
+    """Re-weight class probabilities from the training prior to a target prior (uniform default).
+
+    Calibrated probabilities mirror the class frequencies seen in training. With uneven groups,
+    argmax then leans toward the largest group; dividing by the training prior gives an
+    equal-prior decision instead.
+    """
+    probs = np.asarray(probs, dtype=np.float64)
+    train = np.asarray(train_prior, dtype=np.float64)
+    target = (
+        np.full(len(train), 1.0 / len(train))
+        if target_prior is None
+        else np.asarray(target_prior, dtype=np.float64)
+    )
+    if probs.ndim != 2 or probs.shape[1] != len(train) or target.shape != train.shape:
+        raise ValueError("`probs`, `train_prior` and `target_prior` must share the class dimension.")
+    if np.any(train <= 0) or np.any(target <= 0):
+        raise ValueError("Class priors must be strictly positive.")
+    adjusted = probs * (target / train)
+    return adjusted / adjusted.sum(axis=1, keepdims=True)
+
+
 def build_classical_estimator(
     model_name: str,
     random_state: int = 42,
@@ -460,8 +582,13 @@ def _compute_classification_metrics(
         y_true, y_pred, average=None, labels=list(range(len(class_names))), zero_division=0
     )
     cm = confusion_matrix(y_true, y_pred, labels=list(range(len(class_names))))
+    support = cm.sum(axis=1)
+    has_support = support > 0
+    recall = np.divide(np.diag(cm), support, out=np.zeros(len(support)), where=has_support)
     return {
         "accuracy": float(accuracy_score(y_true, y_pred)),
+        # Mean per-class recall: unlike accuracy, it is unaffected by class frequencies.
+        "balanced_accuracy": float(recall[has_support].mean()) if has_support.any() else 0.0,
         "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
         "weighted_f1": float(f1_score(y_true, y_pred, average="weighted", zero_division=0)),
         "per_class_f1": {name: float(val) for name, val in zip(class_names, per_class)},
@@ -755,24 +882,13 @@ def compute_grouped_feature_importance(
     }
 
 
-def run_cremad_experiments(
+def _filter_cremad_features(
     features_df: pd.DataFrame,
-    training_cfg: dict[str, Any],
-    output_dir: str | Path | None = None,
-    scenario_name: str = "all",
+    ds_cfg: dict[str, Any],
+    scenario_name: str,
     allowed_intensities: Sequence[str] | None = None,
-) -> dict[str, Any]:
-    """Train with GroupShuffleSplit lockbox test, GroupKFold tuning/calibration, and fusion."""
-    ds_cfg = training_cfg.get("dataset", {})
-    cv_cfg = training_cfg.get("cv", {})
-    cal_cfg = training_cfg.get("calibration", {})
-    fusion_cfg = training_cfg.get("fusion", {})
-    param_grids = training_cfg.get("param_grids", {})
-    model_names = training_cfg.get(
-        "models",
-        ["logistic_regression", "svc_rbf", "random_forest", "lightgbm", "xgboost", "catboost"],
-    )
-
+) -> tuple[pd.DataFrame, list[str]]:
+    """Apply a scenario's intensity, face-quality, audio-validity and rater-agreement filters."""
     min_face_ratio = float(ds_cfg.get("min_face_detected_ratio", 0.5))
     if allowed_intensities is None:
         allowed_intensities = ds_cfg.get("intensity_scenarios", {}).get(
@@ -796,13 +912,50 @@ def run_cremad_experiments(
     df = df.reset_index(drop=True)
     if df.empty:
         raise ValueError(f"No valid CREMA-D rows remain after filtering scenario '{scenario_name}'.")
+    return df, list(allowed_intensities)
+
+
+def run_cremad_experiments(
+    features_df: pd.DataFrame,
+    training_cfg: dict[str, Any],
+    output_dir: str | Path | None = None,
+    scenario_name: str = "all",
+    allowed_intensities: Sequence[str] | None = None,
+    expected_heldout_actor_ids: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Train with GroupShuffleSplit lockbox test, GroupKFold tuning/calibration, and fusion.
+
+    When `training_cfg["grouping"]["active"]` names a scheme, the target becomes the emotion group
+    (direct group training). `expected_heldout_actor_ids` makes the run fail fast unless the
+    lockbox actors match a reference run, which keeps 6-class and group results comparable.
+    """
+    ds_cfg = training_cfg.get("dataset", {})
+    cv_cfg = training_cfg.get("cv", {})
+    cal_cfg = training_cfg.get("calibration", {})
+    fusion_cfg = training_cfg.get("fusion", {})
+    param_grids = training_cfg.get("param_grids", {})
+    model_names = training_cfg.get(
+        "models",
+        ["logistic_regression", "svc_rbf", "random_forest", "lightgbm", "xgboost", "catboost"],
+    )
+
+    df, allowed_intensities = _filter_cremad_features(
+        features_df, ds_cfg, scenario_name, allowed_intensities
+    )
 
     feat_groups = split_feature_columns(df)
     if not feat_groups["visual"] or not feat_groups["audio"]:
         raise ValueError("Missing visual (`vis_*`) or audio (`egemaps_*`) feature columns.")
 
+    source_col = cv_cfg.get("target_col", "emotion")
+    grouping = resolve_emotion_grouping(training_cfg.get("grouping"))
+    target_col = source_col
+    if grouping is not None:
+        target_col = "emotion_group"
+        df = add_emotion_group_column(df, grouping, source_col=source_col, target_col=target_col)
+
     le = LabelEncoder()
-    y_all = le.fit_transform(df[cv_cfg.get("target_col", "emotion")].astype(str))
+    y_all = le.fit_transform(df[target_col].astype(str))
     class_names = list(le.classes_)
     groups_all = df[cv_cfg.get("group_col", "actor_id")].to_numpy()
     random_state = int(cv_cfg.get("random_state", 42))
@@ -819,6 +972,16 @@ def run_cremad_experiments(
     y_test = y_all[test_idx]
     groups_dev = groups_all[dev_idx]
     groups_test = groups_all[test_idx]
+
+    heldout_actor_ids = sorted(np.unique(groups_test).astype(str).tolist())
+    if expected_heldout_actor_ids is not None:
+        expected_ids = sorted(str(actor) for actor in expected_heldout_actor_ids)
+        if heldout_actor_ids != expected_ids:
+            raise ValueError(
+                f"Held-out actors {heldout_actor_ids} differ from the expected {expected_ids}. "
+                "Use the same data filters, `heldout_test_size` and `random_state` as the "
+                "reference run so that results stay comparable."
+            )
 
     n_splits = min(int(cv_cfg.get("n_splits", 5)), len(np.unique(groups_dev)))
     gkf = GroupKFold(n_splits=n_splits)
@@ -919,6 +1082,9 @@ def run_cremad_experiments(
         .to_numpy(dtype=np.float32),
     )
 
+    counts_dev = np.bincount(y_dev, minlength=len(class_names))
+    counts_test = np.bincount(y_test, minlength=len(class_names))
+
     metrics_summary = {
         "scenario": scenario_name,
         "allowed_intensities": list(allowed_intensities),
@@ -928,8 +1094,14 @@ def run_cremad_experiments(
         "n_actors_total": int(len(np.unique(groups_all))),
         "n_actors_dev": int(len(np.unique(groups_dev))),
         "n_actors_heldout_test": int(len(np.unique(groups_test))),
-        "heldout_test_actor_ids": sorted(np.unique(groups_test).astype(str).tolist()),
+        "heldout_test_actor_ids": heldout_actor_ids,
+        "target": target_col,
+        "grouping": grouping,
         "classes": class_names,
+        "class_counts_dev": {n: int(c) for n, c in zip(class_names, counts_dev)},
+        "class_counts_heldout_test": {n: int(c) for n, c in zip(class_names, counts_test)},
+        # Accuracy of always predicting the largest class; compare group results against this.
+        "majority_baseline_accuracy_heldout_test": float(counts_test.max() / len(y_test)),
         "calibration_method": cal_method,
         "exp_1a_visual_only": {
             "best_model": vis_pack["best_model_name"],
@@ -968,6 +1140,7 @@ def run_cremad_experiments(
         "early_fusion_model": early_pack["final_model"],
         "late_fusion_meta_model": late_artifacts["stacking_meta_model"],
         "late_fusion_visual_weight": w_vis,
+        "grouping": grouping,
         "metrics_summary": metrics_summary,
     }
 
@@ -994,6 +1167,7 @@ def save_cremad_bundle(bundle: dict[str, Any], output_dir: str | Path) -> Path:
                 "classes": bundle["classes"],
                 "feature_schema": bundle["feature_schema"],
                 "late_fusion_visual_weight": bundle["late_fusion_visual_weight"],
+                "grouping": bundle.get("grouping"),
             },
             handle,
             indent=2,
@@ -1015,6 +1189,8 @@ def load_cremad_bundle(model_dir: str | Path) -> dict[str, Any]:
         "classes": schema["classes"],
         "feature_schema": schema["feature_schema"],
         "late_fusion_visual_weight": schema["late_fusion_visual_weight"],
+        # Absent in bundles saved before group training existed, which are plain 6-class.
+        "grouping": schema.get("grouping"),
         "visual_model": joblib.load(src / "visual_model.joblib"),
         "audio_model": joblib.load(src / "audio_model.joblib"),
         "early_fusion_model": joblib.load(src / "early_fusion_model.joblib"),
@@ -1025,6 +1201,236 @@ def load_cremad_bundle(model_dir: str | Path) -> dict[str, Any]:
         with metrics_path.open("r", encoding="utf-8") as handle:
             bundle["metrics_summary"] = json.load(handle)
     return bundle
+
+
+def predict_fusion_probabilities(
+    bundle: dict[str, Any],
+    X_vis: np.ndarray,
+    X_aud: np.ndarray,
+) -> dict[str, np.ndarray]:
+    """Class probabilities of a trained bundle for every held-out experiment, in batch."""
+    p_vis = bundle["visual_model"].predict_proba(X_vis)
+    p_aud = bundle["audio_model"].predict_proba(X_aud)
+    w_vis = float(bundle["late_fusion_visual_weight"])
+    return {
+        "exp_1a_visual_only": p_vis,
+        "exp_1b_audio_only": p_aud,
+        "exp_1c_early_fusion": bundle["early_fusion_model"].predict_proba(
+            np.hstack([X_vis, X_aud])
+        ),
+        "exp_1d_late_fusion_weighted": w_vis * p_vis + (1.0 - w_vis) * p_aud,
+        "exp_1d_late_fusion_stacking": bundle["late_fusion_meta_model"].predict_proba(
+            np.hstack([p_vis, p_aud])
+        ),
+    }
+
+
+def evaluate_heldout_from_bundle(
+    bundle: dict[str, Any],
+    features_df: pd.DataFrame,
+    training_cfg: dict[str, Any],
+    aggregate_to: dict[str, Any] | None = None,
+    decision_rule: str = "argmax",
+) -> dict[str, Any]:
+    """Score a trained bundle on its own held-out actors, optionally collapsing emotions to groups.
+
+    - Plain 6-class bundle: scored per emotion. With `aggregate_to` (a resolved grouping) the
+      emotion probabilities are summed per group before argmax.
+    - Bundle trained on groups: its probabilities are used as they are.
+    - `decision_rule="balanced_prior"` divides probabilities by the dev class prior first, which
+      equalizes the decision between groups of different size.
+
+    Scenario, filters and actor split come from the bundle's `metrics_summary`, so each bundle is
+    scored on exactly the clips it was held out on. The `arrays` entry carries numpy data for
+    bootstrap and plots and is not JSON serializable.
+    """
+    if decision_rule not in ("argmax", "balanced_prior"):
+        raise ValueError("`decision_rule` must be 'argmax' or 'balanced_prior'.")
+    own_grouping = bundle.get("grouping")
+    if aggregate_to is not None and own_grouping is not None:
+        raise ValueError("Bundle is already trained on groups; `aggregate_to` needs a 6-class bundle.")
+    ms = bundle.get("metrics_summary") or {}
+    if "heldout_test_actor_ids" not in ms:
+        raise ValueError("Bundle has no `metrics_summary['heldout_test_actor_ids']` to score on.")
+
+    cv_cfg = training_cfg.get("cv", {})
+    group_col = cv_cfg.get("group_col", "actor_id")
+    source_col = cv_cfg.get("target_col", "emotion")
+    df, _ = _filter_cremad_features(
+        features_df,
+        training_cfg.get("dataset", {}),
+        ms.get("scenario", "all"),
+        ms.get("allowed_intensities"),
+    )
+
+    heldout_ids = sorted(str(actor) for actor in ms["heldout_test_actor_ids"])
+    is_test = df[group_col].astype(str).isin(heldout_ids)
+    test_df = df[is_test].reset_index(drop=True)
+    dev_df = df[~is_test].reset_index(drop=True)
+    found_ids = sorted(test_df[group_col].astype(str).unique().tolist())
+    if found_ids != heldout_ids or len(test_df) != ms.get("n_samples_heldout_test", len(test_df)):
+        raise ValueError(
+            f"Features do not reproduce the bundle's held-out set (expected "
+            f"{ms.get('n_samples_heldout_test')} clips from {len(heldout_ids)} actors, found "
+            f"{len(test_df)} clips from {len(found_ids)}). Use the parquet and config of the run "
+            "that trained this bundle."
+        )
+
+    schema = bundle["feature_schema"]
+    probs_by_exp = predict_fusion_probabilities(
+        bundle,
+        test_df[schema["visual"]].to_numpy(dtype=np.float32),
+        test_df[schema["audio"]].to_numpy(dtype=np.float32),
+    )
+
+    classes = list(bundle["classes"])
+    grouping = own_grouping or aggregate_to
+    if aggregate_to is not None:
+        probs_by_exp = {
+            exp: aggregate_probabilities_by_group(p, classes, aggregate_to)[0]
+            for exp, p in probs_by_exp.items()
+        }
+        target_names = sorted(aggregate_to["groups"])
+    else:
+        target_names = classes
+
+    def to_target_labels(emotions: pd.Series) -> np.ndarray:
+        names = emotions.astype(str).str.upper()
+        if grouping is not None:
+            names = names.map(_emotion_to_group_map(grouping))
+        return names.to_numpy()
+
+    index = {name: i for i, name in enumerate(target_names)}
+    y_true = np.array([index[name] for name in to_target_labels(test_df[source_col])], dtype=int)
+    dev_counts = pd.Series(to_target_labels(dev_df[source_col])).value_counts()
+    dev_prior = np.array([dev_counts.get(name, 0) for name in target_names], dtype=np.float64)
+    dev_prior = dev_prior / dev_prior.sum()
+
+    if decision_rule == "balanced_prior":
+        probs_by_exp = {
+            exp: adjust_probabilities_to_prior(p, dev_prior) for exp, p in probs_by_exp.items()
+        }
+
+    y_pred = {exp: np.argmax(p, axis=1) for exp, p in probs_by_exp.items()}
+    results = {
+        exp: _compute_classification_metrics(y_true, pred, target_names)
+        for exp, pred in y_pred.items()
+    }
+
+    emotions = test_df[source_col].astype(str).str.upper().to_numpy()
+    emotion_to_predicted: dict[str, dict[str, dict[str, int]]] = {}
+    for exp, pred in y_pred.items():
+        table = pd.crosstab(emotions, np.array(target_names)[pred]).reindex(
+            columns=target_names, fill_value=0
+        )
+        emotion_to_predicted[exp] = {
+            emo: {name: int(val) for name, val in row.items()} for emo, row in table.iterrows()
+        }
+
+    counts = np.bincount(y_true, minlength=len(target_names))
+    return {
+        "classes": target_names,
+        "scenario": ms.get("scenario", "all"),
+        "decision_rule": decision_rule,
+        "n_test": int(len(y_true)),
+        "n_test_actors": len(heldout_ids),
+        "heldout_test_actor_ids": heldout_ids,
+        "class_counts_test": {n: int(c) for n, c in zip(target_names, counts)},
+        "majority_baseline_accuracy": float(counts.max() / len(y_true)),
+        "dev_class_prior": {n: float(p) for n, p in zip(target_names, dev_prior)},
+        "results": results,
+        "emotion_to_predicted_class": emotion_to_predicted,
+        "arrays": {
+            "y_true": y_true,
+            "actor_ids": test_df[group_col].astype(str).to_numpy(),
+            "emotions": emotions,
+            "y_pred": y_pred,
+        },
+    }
+
+
+def _confusion_summary(cm: np.ndarray) -> dict[str, np.ndarray]:
+    """Accuracy, balanced accuracy and macro-F1 from confusion matrices shaped `(..., K, K)`."""
+    cm = np.asarray(cm, dtype=np.float64)
+    tp = np.diagonal(cm, axis1=-2, axis2=-1)
+    support = cm.sum(axis=-1)
+    predicted = cm.sum(axis=-2)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        recall = np.where(support > 0, tp / support, np.nan)
+        precision = np.where(predicted > 0, tp / predicted, 0.0)
+        denom = precision + recall
+        f1 = np.where(denom > 0, 2.0 * precision * recall / denom, 0.0)
+    f1 = np.where(support > 0, f1, np.nan)
+    return {
+        "accuracy": tp.sum(axis=-1) / cm.sum(axis=(-2, -1)),
+        "balanced_accuracy": np.nanmean(recall, axis=-1),
+        "macro_f1": np.nanmean(f1, axis=-1),
+    }
+
+
+def bootstrap_actor_ci(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    actor_ids: np.ndarray,
+    n_classes: int,
+    y_pred_other: np.ndarray | None = None,
+    n_boot: int = 2000,
+    seed: int = 42,
+    alpha: float = 0.05,
+) -> dict[str, Any]:
+    """Percentile CI of accuracy, balanced accuracy and macro-F1 from resampling whole actors.
+
+    Clips of one actor are correlated, so actors (not clips) are the resampling unit. With
+    `y_pred_other`, the paired difference `y_pred - y_pred_other` is summarized as well, using
+    the same actor draws for both prediction sets.
+    """
+    y_true = np.asarray(y_true, dtype=np.int64)
+    y_pred = np.asarray(y_pred, dtype=np.int64)
+    actor_ids = np.asarray(actor_ids).astype(str)
+    if not (len(y_true) == len(y_pred) == len(actor_ids)):
+        raise ValueError("`y_true`, `y_pred` and `actor_ids` must have the same length.")
+    if y_pred_other is not None and len(y_pred_other) != len(y_true):
+        raise ValueError("`y_pred_other` must have the same length as `y_true`.")
+
+    actors, actor_idx = np.unique(actor_ids, return_inverse=True)
+    n_actors = len(actors)
+    if n_actors < 2:
+        raise ValueError("Bootstrap needs at least two actors.")
+
+    rng = np.random.default_rng(seed)
+    draws = rng.integers(0, n_actors, size=(n_boot, n_actors))
+    weights = np.stack([np.bincount(d, minlength=n_actors) for d in draws])
+
+    def summarize(pred: np.ndarray) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+        flat = (actor_idx * n_classes + y_true) * n_classes + np.asarray(pred, dtype=np.int64)
+        per_actor_cm = np.bincount(flat, minlength=n_actors * n_classes * n_classes).reshape(
+            n_actors, n_classes, n_classes
+        )
+        point = _confusion_summary(per_actor_cm.sum(axis=0))
+        boot = _confusion_summary(np.tensordot(weights, per_actor_cm, axes=([1], [0])))
+        return point, boot
+
+    metrics = ("accuracy", "balanced_accuracy", "macro_f1")
+    quantiles = [100.0 * alpha / 2.0, 100.0 * (1.0 - alpha / 2.0)]
+
+    def interval(values: np.ndarray) -> list[float]:
+        return [float(v) for v in np.nanpercentile(values, quantiles)]
+
+    point_a, boot_a = summarize(y_pred)
+    out: dict[str, Any] = {
+        "n_actors": int(n_actors),
+        "n_boot": int(n_boot),
+        "alpha": float(alpha),
+        "point": {m: float(point_a[m]) for m in metrics},
+        "ci": {m: interval(boot_a[m]) for m in metrics},
+    }
+    if y_pred_other is not None:
+        point_b, boot_b = summarize(y_pred_other)
+        out["point_other"] = {m: float(point_b[m]) for m in metrics}
+        out["ci_other"] = {m: interval(boot_b[m]) for m in metrics}
+        out["diff_point"] = {m: float(point_a[m] - point_b[m]) for m in metrics}
+        out["diff_ci"] = {m: interval(boot_a[m] - boot_b[m]) for m in metrics}
+    return out
 
 
 def _safe_float(val: Any) -> float:

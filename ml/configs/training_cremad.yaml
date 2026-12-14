@@ -54,3 +54,16 @@ param_grids:
 fusion:
   late_fusion_weight_grid_step: 0.05
   stacking_c: 1.0
+
+# Latih langsung pada kelompok emosi (Notebook 06). `active: null` berarti 6 kelas (default, tidak berubah).
+# Setiap emosi wajib masuk tepat satu kelompok, sehingga tidak ada klip yang dibuang dan split aktor
+# tetap identik dengan run 6 kelas. Skema `arousal_3` dipilih dari teori valensi-arousal dan data dev,
+# bukan dari test set. Jangan diganti setelah melihat hasil test.
+grouping:
+  active: null
+  schemes:
+    arousal_3:
+      groups:
+        EXPRESSIVE: ["HAP"]               # Ekspresif
+        CALM_FLAT: ["NEU", "SAD", "DIS"]  # Tenang/datar (energi rendah)
+        TENSE: ["ANG", "FEA"]             # Tegang

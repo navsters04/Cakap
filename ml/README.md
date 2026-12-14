@@ -83,3 +83,21 @@ git push origin ml-tyan
    ```bash
    !pytest -v
    ```
+
+---
+
+## Eksperimen Lanjutan: Training Langsung 3 Kelas (Notebook 06)
+
+Pipeline, fitur, split aktor, dan hyperparameter grid sama dengan Notebook 02. **Hanya target yang berubah**, dari 6 emosi menjadi 3 kelompok. Skema `arousal_3` ada di `configs/training_cremad.yaml` dan diaktifkan lewat `grouping.active` (default `null` berarti 6 kelas, perilaku lama tidak berubah):
+
+| Kelompok | Emosi | Makna produk |
+| :--- | :--- | :--- |
+| `EXPRESSIVE` | `HAP` | Ekspresif |
+| `CALM_FLAT` | `NEU`, `SAD`, `DIS` | Tenang/datar (energi rendah) |
+| `TENSE` | `ANG`, `FEA` | Tegang |
+
+- **`ml/notebooks_colab/06_train_eval_cremad_3class.ipynb`** melatih model 3 kelompok langsung, lalu membandingkannya dengan model 6 kelas dari Notebook 02 (probabilitas dijumlahkan per kelompok) pada 15 aktor held-out yang sama. Kesamaan aktor dicek otomatis lewat `expected_heldout_actor_ids`. Prasyarat: Notebook 02 skenario `all` sudah tersimpan di Drive.
+- Metrik utama: *balanced accuracy* `exp_1d_late_fusion_weighted` dengan CI95 bootstrap per aktor, dibandingkan tebakan konstan `1/3`. Akurasi dibandingkan dengan baseline kelas terbesar (`~49%`).
+- Artefak ke `ml/models/cremad_emotion_3class/` (file `.joblib` diabaikan `.gitignore`).
+- Fungsi inferensi `predict_emotion_*` belum disesuaikan untuk kelas kelompok (logika netral `tau` mencari kelas `NEU`).
+- Unit test: `tests/test_cremad_grouping.py`.
