@@ -101,3 +101,16 @@ Pipeline, fitur, split aktor, dan hyperparameter grid sama dengan Notebook 02. *
 - Artefak ke `ml/models/cremad_emotion_3class/` (file `.joblib` diabaikan `.gitignore`).
 - Fungsi inferensi `predict_emotion_*` belum disesuaikan untuk kelas kelompok (logika netral `tau` mencari kelas `NEU`).
 - Unit test: `tests/test_cremad_grouping.py`.
+
+## Eksperimen Audio: eGeMAPSv02 vs WavLM (Notebook 07)
+
+Cara menaikkan modalitas audio (paling lemah: `53,90%` held-out) dengan mengganti fitur handcrafted `eGeMAPSv02` memakai **embedding WavLM** (encoder dibekukan, classifier tetap *Classical ML*):
+
+- **Ekstraktor:** `src/extractors/audio_wavlm.py` (`WavLMEmbeddingExtractor`, `extract_wavlm_embeddings_for_manifest`).
+- **Config:** bagian `wavlm` di `configs/extractors.yaml` (default `enabled: false` → perilaku lama tidak berubah).
+- **Perbandingan:** `src/training/cremad_audio_compare.py` menjalankan tiga variasi (`egemaps`, `wavlm`, `hybrid`) dengan split aktor & kalibrasi identik.
+- **Notebook:** `ml/notebooks_colab/07_audio_wavlm_compare.ipynb`.
+- Fitur `wavlm_*` otomatis masuk ke blok audio di `split_feature_columns`; **hybrid** = eGeMAPS + WavLM.
+- Default `layers: [12]`, `pooling: ["mean","std"]` → `1536` dimensi; naikkan `layers` (mis. `[6, 9, 12]`) untuk embedding lebih kaya.
+- `normalize_rms: false` untuk SSL (loudness absolut adalah isyarat *arousal*). Pastikan encoder **tidak** pernah dilatih pada `CREMA-D` (cegah *leakage*).
+- Unit test: `tests/test_wavlm_extractor.py`.

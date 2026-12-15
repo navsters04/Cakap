@@ -15,6 +15,19 @@ audio:
   rms_normalize: true
   target_rms: 0.08
 
+# Audio modality for Model 1 can use frozen WavLM embeddings (Sprint 1c).
+# Keep `enabled: false` so the existing eGeMAPS-only pipeline stays unchanged.
+wavlm:
+  enabled: false
+  model_name: "microsoft/wavlm-base-plus"
+  layers: [12]
+  pooling: ["mean", "std"]
+  device: "auto"
+  # RMS normalization removes absolute loudness (an arousal cue); keep it off for SSL.
+  normalize_rms: false
+  target_rms: 0.08
+  checkpoint_every: 200
+
 visual:
   model_url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
   model_path: "models/pretrained/face_landmarker.task"

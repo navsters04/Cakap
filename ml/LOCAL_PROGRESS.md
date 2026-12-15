@@ -10,6 +10,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1** | Ekstraksi & Classical ML Deteksi Emosi Multimodal (Target Mata Kuliah ML + Insight Sekunder) | `CREMA-D` (`7.442` klip, `91` aktor) | **Selesai 100% (`9 passed in 5.38s`, Artefak Tersimpan di Drive & Lokal)** |
 | **Sprint 1b** | Training langsung 3 kelompok emosi sebagai pembanding agregasi model 6 kelas | `CREMA-D` (fitur & 15 aktor held-out sama dengan Sprint 1) | **Selesai** (Notebook 06 dijalankan di Colab). **Keputusan: tetap model 6 kelas; keluaran 3 kelompok diturunkan dengan menjumlahkan probabilitas. Model hasil training langsung 3 kelompok tidak dipakai** |
+| **Sprint 1c** | Ganti/tingkatkan fitur audio dengan embedding WavLM (encoder dibekukan) vs eGeMAPS vs hybrid | `CREMA-D` (fitur & 15 aktor held-out sama dengan Sprint 1) | **Kode, config, test, & notebook siap**. **Belum dijalankan di Colab** |
 | **Sprint 2** | Kalibrasi Kamera-vs-Layar & Classical ML Skor Ringkasan Wawancara | `AI4A-lab/RecruitView` (`2.011` klip, `2.007` valid / `331` user) | **Selesai** (Artefak Model 2 tersimpan di Drive & lokal; Bootstrap CI 95% Model 1 `Early Fusion 71,33% ± 1,75%` tercatat) |
 | **Sprint 3** | STT Bahasa Indonesia, *Acoustic-First* Filler Detector, & Rubrik Konten + LLM | `faster-whisper`, `Silero VAD`, Rubrik per `question_id`, `Ollama`/`Free API` | **Sedang Dikerjakan** |
 | **Sprint 4** | Integrasi End-to-End & Analisis Pola Lintas Pertanyaan | `infer_single.py`, `feedback_merger.py`, `session_analyzer.py` | **Belum Dimulai** |
@@ -242,6 +243,29 @@ Semua langkah training diorkestrasi oleh `src/training/cremad_pipeline.py` & `co
 - [ ] Jalankan sel baru Notebook 06 (sensitivitas `balanced_prior` dengan CI95 per aktor) setelah `git pull` di Colab, lalu tambahkan hasilnya ke 1b.3.
 - [ ] Tambahkan keluaran 3 kelompok ke inferensi: jumlahkan probabilitas keluaran `predict_emotion_*` per kelompok (`aggregate_probabilities_by_group`, skema `arousal_3`), tentukan aturan keputusan (`argmax` vs `balanced_prior`) dan margin/`tau` untuk `CALM_FLAT` memakai data wawancara Indonesia berlabel. Saat ini `predict_emotion_*` dan `smooth_window_predictions` hanya mengenal kelas `NEU` untuk margin netral.
 - [ ] Sel "Indonesia, akting" (rekaman 10–15 orang dengan protokol CREMA-D) untuk memisahkan efek bahasa dari efek akting vs spontan.
+
+---
+
+## SPRINT 1c — Embedding Audio WavLM (Kode Siap, Belum Dijalankan)
+
+### 1c.1 Tujuan & Keputusan
+- Modalitas **audio adalah yang terlemah** (`53,90%` held-out 6 kelas; `~0,59–0,61` balanced 3 kelas). `eGeMAPSv02` level *Functionals* memadatkan seluruh klip menjadi `88` angka sehingga **kehilangan dinamika waktu**.
+- Keputusan: uji **embedding WavLM** (self-supervised, encoder **dibekukan**) sebagai pengganti/pelengkap eGeMAPS, dengan **classifier classical ML tetap dilatih dari nol** (scope "from scratch" dipertahankan).
+- Tiga variasi dibandingkan pada split aktor & kalibrasi identik: **`egemaps`**, **`wavlm`**, **`hybrid`** (eGeMAPS + WavLM).
+
+### 1c.2 Yang Sudah Dibangun
+- [x] `src/extractors/audio_wavlm.py`: `WavLMEmbeddingExtractor` (pemilihan `layers`, pooling `mean/std/max/min`, lazy import `torch`/`transformers`, dapat disuntik model palsu untuk test) + `extract_wavlm_embeddings_for_manifest` (checkpoint & resume ke Drive, fallback audio dari video).
+- [x] `src/training/cremad_audio_compare.py`: `compare_audio_feature_sets` (merge + 3 run) & `summarize_audio_comparison`.
+- [x] Integrasi `split_feature_columns` di `cremad_pipeline.py`: kolom `wavlm_*` otomatis masuk blok **audio** dan **early fusion** (tanpa mengubah perilaku bila tidak ada kolom `wavlm_*`).
+- [x] `configs/extractors.yaml` bagian `wavlm` (default `enabled: false`, `model_name: microsoft/wavlm-base-plus`, `layers: [12]`, `pooling: [mean, std]`, `normalize_rms: false`).
+- [x] `notebooks_colab/07_audio_wavlm_compare.ipynb`, `requirements_colab.txt` (`transformers`), `tests/test_wavlm_extractor.py`.
+- [x] Verifikasi lokal: **`52 passed`** (46 lama + 6 baru).
+
+### 1c.3 Belum Dikerjakan
+- [ ] Jalankan Notebook 07 di Colab (butuh `crema_d` di `/content/crema_d` + `cremad_features.parquet` di Drive), lalu catat hasil di sini apa adanya.
+- [ ] Eksperimen `layers` (mis. `[12]` vs `[6, 9, 12]`) & `pooling`, serta kombinasi dengan fitur timing VAD (jeda, `speech_rate_wpm`).
+- [ ] Ukur biaya inferensi (CPU vs GPU) untuk keputusan produk.
+- [ ] Catatan: pastikan encoder tidak pernah dilatih pada `CREMA-D` (cegah *leakage*).
 
 ---
 

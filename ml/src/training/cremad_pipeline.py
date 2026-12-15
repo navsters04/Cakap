@@ -304,7 +304,10 @@ def split_feature_columns(df: pd.DataFrame) -> dict[str, list[str]]:
             and c not in _EXCLUDED_ABSOLUTE_POSE_COLS
         ]
     )
-    audio_cols = sorted([c for c in df.columns if c.startswith("egemaps_")])
+    # Audio block: handcrafted eGeMAPSv02 and/or frozen WavLM embeddings (`wavlm_*`).
+    audio_cols = sorted(
+        [c for c in df.columns if c.startswith("egemaps_") or c.startswith("wavlm_")]
+    )
     return {
         "visual": visual_cols,
         "audio": audio_cols,

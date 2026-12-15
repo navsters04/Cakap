@@ -66,6 +66,7 @@ Konfigurasi: `configs/extractors.yaml`. Semua video jawaban melewati langkah yan
 - **RMS normalization** ke `target_rms = 0.08` (samakan gain mikrofon).
 - **openSMILE eGeMAPSv02** (Functionals): **88 fitur** akustik, dihitung **hanya pada segmen bicara aktif (VAD-masked)**.
 - Catatan: fitur timing VAD (jeda, rasio bicara) **tidak** dimasukkan ke input Model 1 (hanya untuk gating & Model 2).
+- **Alternatif audio (Sprint 1c):** `src/extractors/audio_wavlm.py` mengekstrak **embedding WavLM** (encoder dibekukan) sebagai pengganti/pelengkap eGeMAPS; config `wavlm` di `extractors.yaml` (default nonaktif); perbandingan `egemaps`/`wavlm`/`hybrid` via `src/training/cremad_audio_compare.py` + `notebooks_colab/07_audio_wavlm_compare.ipynb`. **Belum dijalankan.**
 
 ### 3.4 Teks & Disfluency (Sprint 3)
 - **`faster-whisper`** (`src/extractors/stt_whisper.py`): model `small`, bahasa `id`, `word_timestamps=True`, `initial_prompt` gumaman → transkrip, `speech_rate_wpm`, `articulation_wpm`.
