@@ -104,18 +104,3 @@ def iter_sampled_rgb_frames(
             yield timestamp_sec, rgb_frame
     finally:
         cap.release()
-
-
-def get_video_duration_sec(video_path: str | Path) -> float:
-    """Estimate video duration in seconds using OpenCV frame count and FPS."""
-    cap = cv2.VideoCapture(str(video_path))
-    if not cap.isOpened():
-        return 0.0
-    try:
-        fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
-        frames = float(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0.0)
-        if not np.isfinite(fps) or fps <= 0.0 or frames <= 0.0:
-            return 0.0
-        return frames / fps
-    finally:
-        cap.release()

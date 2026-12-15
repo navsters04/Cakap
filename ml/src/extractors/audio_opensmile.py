@@ -115,11 +115,6 @@ class AudioProsodyExtractor:
         )
         self._egemaps_cols = [_sanitize_feature_name(c) for c in self._smile.column_names]
 
-    @property
-    def egemaps_columns(self) -> list[str]:
-        """Return ordered list of sanitized eGeMAPSv02 column names."""
-        return list(self._egemaps_cols)
-
     def analyze_vad(
         self, wav_1d: np.ndarray, sample_rate: int | None = None
     ) -> tuple[dict[str, float], list[dict[str, int]]]:
