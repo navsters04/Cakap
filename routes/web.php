@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\InterviewController;
 use App\Http\Middleware\PreventBackHistory;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -24,14 +25,17 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', PreventBackHistory::class])->group(function () {
     Route::get('/dashboard', function () {
         $users = User::latest()->get();
-        // Ubah ke 'dashboard' jika file sudah dipindah ke resources/views/dashboard.blade.php
         return view('auth.dashboard', compact('users'));
     })->name('dashboard');
+
+    Route::get('/interview/start', [InterviewController::class, 'start'])->name('interview.live');
+    Route::post('/interview/sessions/{session}/answers', [InterviewController::class, 'storeAnswer'])->name('interview.answers.store');
+    Route::post('/interview/sessions/{session}/finish', [InterviewController::class, 'finish'])->name('interview.finish');
 
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 });
 
-// Bug #3: Tangkap semua URL acak/tidak valid (contoh: /aaaaaa) dan kembalikan 404
+// Tangkap semua URL tidak valid dan kembalikan 404 (wajib di paling bawah)
 Route::fallback(function () {
     abort(404);
 });

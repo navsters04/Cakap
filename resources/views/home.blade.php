@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/global.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/globals.css') }}">
     <link rel="stylesheet" href="{{ asset('css/styleguide.css') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -37,6 +37,37 @@
             background-image: radial-gradient(#CBD9EE 1.15px, transparent 1.15px);
             background-size: 20px 20px;
         }
+
+        /* Efek Scroll Reveal (In & Out) */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px) scale(0.98);
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
+        }
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .reveal-delay-1 { transition-delay: 80ms; }
+        .reveal-delay-2 { transition-delay: 160ms; }
+        .reveal-delay-3 { transition-delay: 240ms; }
+
+        /* Efek melayang pelan untuk 4 kartu di Hero */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+            50%      { transform: translateY(-8px) rotate(var(--rot, 0deg)); }
+        }
+        .hero-float-1 { --rot: -3deg; animation: floatSlow 5.5s ease-in-out infinite; }
+        .hero-float-2 { --rot: 3deg;  animation: floatSlow 6.2s ease-in-out 0.6s infinite; }
+        .hero-float-3 { --rot: -2deg; animation: floatSlow 5.8s ease-in-out 1.2s infinite; }
+        .hero-float-4 { --rot: 2deg;  animation: floatSlow 6.5s ease-in-out 0.3s infinite; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .reveal { opacity: 1; transform: none; transition: none; }
+            .hero-float-1, .hero-float-2, .hero-float-3, .hero-float-4 { animation: none; }
+        }
     </style>
 </head>
 <body class="bg-white text-[#0F172A] m-0 p-0 antialiased">
@@ -59,18 +90,17 @@
             <!-- Tengah: Navigasi Section -->
             <nav class="hidden md:flex items-center gap-7 text-xs font-medium text-slate-600">
                 <a href="#how-it-works" class="hover:text-[#1264D6] no-underline transition-colors">How it works</a>
-                <a href="#question-bank" class="hover:text-[#1264D6] no-underline transition-colors">Question bank</a>
-                <a href="#your-recap" class="hover:text-[#1264D6] no-underline transition-colors">Your recap</a>
+                <a href="#question-bank" class="hover:text-[#1264D6] no-underline transition-colors">Practice questions</a>
+                <a href="#about-us" class="hover:text-[#1264D6] no-underline transition-colors">About us</a>
             </nav>
 
-            <!-- Kanan: Tampilan Profile saat Login / Start Practicing saat Guest -->
+            <!-- Kanan: Profile saat Login / Start a session saat Guest -->
             <div class="flex items-center gap-4">
-                @auth
-                    <a href="{{ route('dashboard') }}" class="hidden sm:inline-block text-xs font-medium text-slate-500 hover:text-[#1264D6] no-underline transition-colors">
-                        Dashboard
-                    </a>
+                <a href="#your-feedback" class="hidden sm:inline-block text-xs font-medium text-slate-500 hover:text-[#1264D6] no-underline transition-colors">
+                    See sample feedback
+                </a>
 
-                    <!-- Pill Profile + Dropdown -->
+                @auth
                     <div class="relative" id="home-profile-wrapper">
                         <button
                             type="button"
@@ -88,7 +118,6 @@
                             </svg>
                         </button>
 
-                        <!-- Dropdown Menu Profile -->
                         <div id="home-profile-dropdown" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-slate-100 shadow-[0_14px_34px_rgba(15,23,42,0.12)] py-2 z-50">
                             <div class="px-4 py-2 border-b border-slate-100">
                                 <p class="text-xs font-bold text-[#0F172A] m-0 truncate">
@@ -98,55 +127,39 @@
                                     {{ Auth::user()->email }}
                                 </p>
                             </div>
-
                             <div class="py-1">
                                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1264D6] no-underline transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
-                                    </svg>
-                                    <span>Dashboard Studio</span>
+                                    Dashboard Studio
                                 </a>
-
                                 <a href="{{ url('/profile') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1264D6] no-underline transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
-                                    </svg>
-                                    <span>Profile & History</span>
+                                    Profile & History
                                 </a>
                             </div>
-
                             <div class="border-t border-slate-100 pt-1">
                                 <form action="{{ route('logout') }}" method="POST" class="m-0">
                                     @csrf
                                     <button type="submit" class="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 bg-transparent border-0 cursor-pointer text-left transition-colors">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
-                                        </svg>
-                                        <span>Log out</span>
+                                        Log out
                                     </button>
                                 </form>
                             </div>
                         </div>
                     </div>
                 @else
-                    <a href="#your-recap" class="hidden sm:inline-block text-xs font-medium text-slate-500 hover:text-[#0F172A] no-underline transition-colors">
-                        Sample recap
-                    </a>
-                    <a href="{{ route('login') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#1264D6] text-[#0F172A] hover:text-[#1264D6] text-xs font-semibold no-underline transition-colors shadow-sm">
-                        Start practicing →
+                    <a href="{{ route('login') }}" class="px-4 py-2 rounded-xl bg-[#1264D6] hover:bg-[#0B4FB0] text-white text-xs font-semibold no-underline transition-colors shadow-sm">
+                        Start a session →
                     </a>
                 @endauth
             </div>
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-16 space-y-16">
-
-        <!-- ================= HERO CANVAS + FLOATING CARDS ================= -->
+    <!-- ================= 1. HERO SECTION ================= -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-14">
         <section class="relative overflow-hidden rounded-[28px] bg-hero-dots border border-slate-200/70 px-6 sm:px-12 py-14 sm:py-20">
             
-            <!-- Floating Card 1 (Kiri Atas): Yellow Sticky Note -->
-            <div class="hidden lg:block absolute top-9 left-10 -rotate-3 w-48 bg-[#FEF08A] text-[#713F12] p-4 rounded-xl shadow-[0_12px_24px_rgba(15,23,42,0.08)] border border-yellow-300/70">
+            <!-- Floating Card 1: Yellow Sticky Note -->
+            <div class="hero-card hidden lg:block absolute top-9 left-10 -rotate-3 w-48 bg-[#FEF08A] text-[#713F12] p-4 rounded-xl shadow-[0_12px_24px_rgba(15,23,42,0.08)] border border-yellow-300/70">
                 <span class="block w-2.5 h-2.5 rounded-full bg-red-500 mx-auto -mt-2 mb-1.5 shadow-sm"></span>
                 <p class="font-note text-lg leading-snug m-0">
                     Breathe, use STAR, and lead with clear outcomes.
@@ -158,8 +171,8 @@
                 </div>
             </div>
 
-            <!-- Floating Card 2 (Kanan Atas): Today's Practice -->
-            <div class="hidden lg:block absolute top-10 right-10 rotate-3 w-56 bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-[0_14px_30px_rgba(15,23,42,0.07)] border border-slate-100">
+            <!-- Floating Card 2: Today's Practice -->
+            <div class="hero-card hidden lg:block absolute top-10 right-10 rotate-3 w-56 bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-[0_14px_30px_rgba(15,23,42,0.07)] border border-slate-100">
                 <div class="w-7 h-7 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 -mt-7 mb-2 shadow-sm">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -173,8 +186,8 @@
                 </div>
             </div>
 
-            <!-- Floating Card 3 (Kiri Bawah): Your Recap -->
-            <div class="hidden lg:block absolute bottom-9 left-10 -rotate-2 w-60 bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-[0_14px_30px_rgba(15,23,42,0.07)] border border-slate-100 space-y-2.5">
+            <!-- Floating Card 3: Your Recap -->
+            <div class="hero-card hidden lg:block absolute bottom-9 left-10 -rotate-2 w-60 bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-[0_14px_30px_rgba(15,23,42,0.07)] border border-slate-100 space-y-2.5">
                 <p class="text-[10px] font-semibold text-slate-400 m-0">Your recap</p>
                 <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
                     <div class="flex items-center justify-between text-[10px] font-semibold text-[#0F172A] mb-1">
@@ -197,8 +210,8 @@
                 <p class="text-[9px] text-slate-400 m-0">138 words/min · in your zone</p>
             </div>
 
-            <!-- Floating Card 4 (Kanan Bawah): 3 Core Tracks -->
-            <div class="hidden lg:block absolute bottom-9 right-10 rotate-2 w-56 bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-[0_14px_30px_rgba(15,23,42,0.07)] border border-slate-100">
+            <!-- Floating Card 4: 3 Core Tracks -->
+            <div class="hero-card hidden lg:block absolute bottom-9 right-10 rotate-2 w-56 bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-[0_14px_30px_rgba(15,23,42,0.07)] border border-slate-100">
                 <p class="text-[10px] font-semibold text-slate-500 text-center mt-0 mb-3">3 Core Tracks</p>
                 <div class="grid grid-cols-3 gap-2 text-center">
                     <div class="flex flex-col items-center gap-1">
@@ -228,9 +241,8 @@
                 </div>
             </div>
 
-            <!-- Konten Tengah Hero (Dengan Maskot Cakap di Tengah) -->
+            <!-- Konten Tengah Hero -->
             <div class="relative z-10 max-w-xl mx-auto text-center flex flex-col items-center">
-                <!-- Mascot Badge -->
                 <div class="mb-4 flex items-center justify-center">
                     <img
                         src="{{ asset('img/maskot-1.png') }}"
@@ -266,263 +278,259 @@
                 </p>
             </div>
         </section>
+    </div>
 
-        <!-- ================= TRACK BAR ================= -->
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 py-3 border-y border-slate-100">
-            <span class="text-[10px] font-semibold tracking-[0.12em] uppercase text-slate-400">
-                BUILT AROUND YOUR NEXT STEP
-            </span>
-            <div class="flex items-center gap-2 text-xs font-medium">
-                <button type="button" onclick="filterQuestions('design')" class="track-pill px-3.5 py-1.5 rounded-lg bg-[#EFF6FF] text-[#1264D6] font-semibold border-0 cursor-pointer transition-colors" data-track="design">
-                    Product design
-                </button>
-                <span class="text-slate-300">/</span>
-                <button type="button" onclick="filterQuestions('engineering')" class="track-pill px-3.5 py-1.5 rounded-lg bg-transparent text-slate-500 hover:text-[#0F172A] border-0 cursor-pointer transition-colors" data-track="engineering">
-                    Engineering
-                </button>
-                <span class="text-slate-300">/</span>
-                <button type="button" onclick="filterQuestions('leadership')" class="track-pill px-3.5 py-1.5 rounded-lg bg-transparent text-slate-500 hover:text-[#0F172A] border-0 cursor-pointer transition-colors" data-track="leadership">
-                    Leaderships
-                </button>
-            </div>
-        </div>
-
-        <!-- ================= HOW IT WORKS ================= -->
-        <section id="how-it-works" class="space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+    <!-- ================= 2. HOW IT WORKS (2-COLUMN STEP LIST) ================= -->
+    <section id="how-it-works" class="scroll-target max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            
+            <!-- Kolom Kiri -->
+            <div class="lg:col-span-4 space-y-3">
                 <span class="text-[10px] font-bold tracking-[0.12em] uppercase text-[#1264D6]">
                     HOW IT WORKS
                 </span>
-                <h2 class="text-2xl sm:text-3xl font-bold text-[#0F172A] m-0">
-                    Room to get better.
+                <h2 class="text-2xl sm:text-3xl font-bold text-[#0F172A] leading-tight m-0">
+                    One question.<br>
+                    One answer.<br>
+                    One thing to fix.
                 </h2>
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed pt-1 m-0">
+                    Every session stays focused, gives clear direction, and ends with a note you can use.
+                </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- Kolom Kanan: 3 Langkah Berbaris -->
+            <div class="lg:col-span-8 divide-y divide-slate-100">
+                
                 <!-- Step 01 -->
-                <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/70 p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="px-2.5 py-1 rounded-md bg-[#E0ECFF] text-[#1264D6] text-[10px] font-bold">01</span>
-                        <span class="text-[9px] font-semibold tracking-wider uppercase text-slate-400">FOCUS</span>
+                <div class="scroll-target py-6 first:pt-0 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <div class="md:col-span-5 space-y-1">
+                        <span class="text-[10px] font-bold text-[#1264D6]">01</span>
+                        <h3 class="text-sm font-bold text-[#0F172A] m-0">Pick a question</h3>
+                        <p class="text-xs text-slate-500 m-0 leading-relaxed">
+                            Choose a track and a question for your next interview.
+                        </p>
                     </div>
-                    <div>
-                        <h3 class="text-base font-bold text-[#0F172A] m-0">Choose your focus</h3>
-                        <p class="text-xs text-slate-500 mt-1.5 mb-0 leading-relaxed">
-                            Pick a role and prompt that match your next interview.
+                    <div class="md:col-span-7 rounded-xl bg-[#F4F7FB] border border-slate-200/60 p-4 space-y-1">
+                        <p class="text-xs font-semibold text-[#0F172A] m-0">
+                            Tell me about a complex workflow you simplified.
+                        </p>
+                        <p class="text-[10px] text-slate-400 m-0">
+                            Product design · Question 2 of 5
                         </p>
                     </div>
                 </div>
 
                 <!-- Step 02 -->
-                <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/70 p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="px-2.5 py-1 rounded-md bg-[#E0ECFF] text-[#1264D6] text-[10px] font-bold">02</span>
-                        <span class="text-[9px] font-semibold tracking-wider uppercase text-slate-400">DIALOGUE</span>
+                <div class="scroll-target py-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <div class="md:col-span-5 space-y-1">
+                        <span class="text-[10px] font-bold text-[#1264D6]">02</span>
+                        <h3 class="text-sm font-bold text-[#0F172A] m-0">Answer out loud or in text</h3>
+                        <p class="text-xs text-slate-500 m-0 leading-relaxed">
+                            Your AI interviewer follows up, like a real one would.
+                        </p>
                     </div>
-                    <div>
-                        <h3 class="text-base font-bold text-[#0F172A] m-0">Talk it through</h3>
-                        <p class="text-xs text-slate-500 mt-1.5 mb-0 leading-relaxed">
-                            Answer by voice or text with live AI follow-ups.
+                    <div class="md:col-span-7 rounded-xl bg-[#F4F7FB] border border-slate-200/60 p-4 space-y-1.5">
+                        <p class="text-xs font-medium text-[#0F172A] italic m-0 leading-relaxed">
+                            "...instead of showing all twelve fields upfront, we used progressive disclosure..."
+                        </p>
+                        <p class="text-[10px] text-slate-500 m-0">
+                            <span class="text-[#1264D6] font-semibold">Follow-up:</span> What pushback did you get from the rest of the team?
                         </p>
                     </div>
                 </div>
 
                 <!-- Step 03 -->
-                <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/70 p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="px-2.5 py-1 rounded-md bg-[#E0ECFF] text-[#1264D6] text-[10px] font-bold">03</span>
-                        <span class="text-[9px] font-semibold tracking-wider uppercase text-slate-400">RECAP</span>
+                <div class="scroll-target py-6 last:pb-0 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <div class="md:col-span-5 space-y-1">
+                        <span class="text-[10px] font-bold text-[#1264D6]">03</span>
+                        <h3 class="text-sm font-bold text-[#0F172A] m-0">Read your feedback</h3>
+                        <p class="text-xs text-slate-500 m-0 leading-relaxed">
+                            Review your clarity and pace, then try again.
+                        </p>
                     </div>
-                    <div>
-                        <h3 class="text-base font-bold text-[#0F172A] m-0">Know what to work on</h3>
-                        <p class="text-xs text-slate-500 mt-1.5 mb-0 leading-relaxed">
-                            Get instant notes on clarity, pace, and one next step.
+                    <div class="md:col-span-7 rounded-xl bg-[#FEF3C7] border border-amber-200/80 p-4">
+                        <p class="text-xs font-semibold text-[#78350F] m-0">
+                            Next time: lead with user impact in your first 15 seconds.
                         </p>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- ================= INSIDE A PRACTICE (STUDIO PREVIEW) ================= -->
-        <section class="rounded-[28px] bg-[#EBF2FC] border border-blue-100 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= 3. QUESTION BANK (DARK NAVY FULL-WIDTH) ================= -->
+    <section id="question-bank" class="w-full bg-[#0F203E] text-white py-16 sm:py-20">
+        <div class="scroll-target max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
             
-            <!-- Kolom Kiri -->
-            <div class="lg:col-span-5 space-y-4">
-                <span class="text-[10px] font-bold tracking-[0.12em] uppercase text-[#1264D6]">
-                    INSIDE A PRACTICE
-                </span>
-                <h2 class="text-2xl sm:text-3xl font-bold text-[#0F172A] leading-tight m-0">
-                    Less pressure.<br>
-                    <span class="text-slate-400">More perspective.</span>
-                </h2>
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed m-0">
-                    Speak naturally. Your AI interviewer listens, probes deeper, and cues you as you go.
-                </p>
-                <div class="pt-2 space-y-2.5">
-                    <p class="text-[9px] font-bold tracking-[0.12em] uppercase text-slate-400 m-0">
-                        AT YOUR OWN PACE
-                    </p>
-                    <a href="{{ Auth::check() ? route('dashboard') : route('login') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1264D6] hover:bg-[#0B4FB0] text-white text-xs font-semibold shadow-sm no-underline transition-colors">
-                        Open the studio →
-                    </a>
-                </div>
-            </div>
-
-            <!-- Kolom Kanan: Kartu Live Session -->
-            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-[0_14px_34px_rgba(15,23,42,0.06)] p-5 sm:p-7 space-y-5">
-                <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-semibold tracking-wider uppercase text-slate-400">
-                        LIVE SESSION &nbsp;|&nbsp; PRODUCT DESIGN
-                    </span>
-                    <span class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#1264D6] text-[10px] font-bold">
-                        02:45
-                    </span>
-                </div>
-
-                <div>
-                    <span class="text-[10px] font-bold tracking-wider uppercase text-[#1264D6]">
-                        Q2 / 05 &nbsp;·&nbsp; SYSTEMS THINKING
-                    </span>
-                    <h3 class="text-base sm:text-lg font-bold text-[#0F172A] mt-1 mb-0 leading-snug">
-                        Tell me about simplifying a complex workflow under tight constraints.
-                    </h3>
-                </div>
-
-                <!-- Box Transkrip -->
-                <div class="rounded-xl bg-[#F8FAFC] border border-slate-100 p-3.5 text-xs text-slate-500 italic leading-relaxed">
-                    "...instead of showing all twelve fields upfront, we used progressive disclosure..."
-                </div>
-
-                <!-- 3 Metrik Evaluasi -->
-                <div class="grid grid-cols-3 gap-4 pt-2 border-t border-slate-100">
-                    <div>
-                        <p class="text-xl sm:text-2xl font-bold text-[#0F172A] m-0">91%</p>
-                        <p class="text-[9px] font-semibold tracking-wider uppercase text-slate-400 mt-0.5 mb-0">CLARITY</p>
-                    </div>
-                    <div>
-                        <p class="text-xl sm:text-2xl font-bold text-[#0F172A] m-0">94%</p>
-                        <p class="text-[9px] font-semibold tracking-wider uppercase text-slate-400 mt-0.5 mb-0">COMPOSURE</p>
-                    </div>
-                    <div>
-                        <p class="text-xl sm:text-2xl font-bold text-[#0F172A] m-0">138</p>
-                        <p class="text-[9px] font-semibold tracking-wider uppercase text-slate-400 mt-0.5 mb-0">WORDS / MIN</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between pt-2 text-[11px]">
-                    <span class="text-slate-400">AI follow-up ready</span>
-                    <a href="{{ Auth::check() ? route('dashboard') : route('login') }}" class="font-semibold text-[#1264D6] hover:text-[#0B4FB0] no-underline">
-                        Try this question →
-                    </a>
-                </div>
-            </div>
-        </section>
-
-        <!-- ================= QUESTION BANK ================= -->
-        <section id="question-bank" class="space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div>
-                    <span class="text-[10px] font-bold tracking-[0.12em] uppercase text-[#1264D6]">
+            <!-- Header & Tabs -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+                <div class="space-y-1.5">
+                    <span class="text-[10px] font-bold tracking-[0.12em] uppercase text-[#60A5FA]">
                         QUESTION BANK
                     </span>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-[#0F172A] mt-1 mb-0">
-                        Pick a scenario that fits.
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white m-0">
+                        Questions for each track.
                     </h2>
+                    <p class="text-xs text-slate-400 m-0">
+                        Not sure where to begin? Start with the one marked Start here.
+                    </p>
                 </div>
 
-                <!-- Filter Tabs -->
-                <div class="inline-flex bg-[#F1F5F9] p-1 rounded-xl self-start sm:self-auto">
-                    <button type="button" onclick="filterQuestions('design')" class="bank-tab px-3.5 py-1.5 rounded-lg bg-white text-[#1264D6] shadow-xs text-xs font-semibold border-0 cursor-pointer transition-all" data-tab="design">
+                <!-- Dark Segmented Tabs -->
+                <div class="inline-flex bg-[#182C4F] p-1 rounded-xl border border-white/10 self-start md:self-auto">
+                    <button type="button" onclick="filterQuestions('design')" class="bank-tab px-4 py-2 rounded-lg bg-white text-[#0F203E] text-xs font-semibold border-0 cursor-pointer transition-all" data-tab="design">
                         Product design
                     </button>
-                    <button type="button" onclick="filterQuestions('engineering')" class="bank-tab px-3.5 py-1.5 rounded-lg bg-transparent text-slate-500 text-xs font-semibold border-0 cursor-pointer transition-all" data-tab="engineering">
+                    <button type="button" onclick="filterQuestions('engineering')" class="bank-tab px-4 py-2 rounded-lg bg-transparent text-slate-300 hover:text-white text-xs font-semibold border-0 cursor-pointer transition-all" data-tab="engineering">
                         Engineering
                     </button>
-                    <button type="button" onclick="filterQuestions('leadership')" class="bank-tab px-3.5 py-1.5 rounded-lg bg-transparent text-slate-500 text-xs font-semibold border-0 cursor-pointer transition-all" data-tab="leadership">
+                    <button type="button" onclick="filterQuestions('leadership')" class="bank-tab px-4 py-2 rounded-lg bg-transparent text-slate-300 hover:text-white text-xs font-semibold border-0 cursor-pointer transition-all" data-tab="leadership">
                         Leadership
                     </button>
                 </div>
             </div>
 
-            <!-- Grid Kartu Pertanyaan -->
+            <!-- Grid Kartu Pertanyaan (Dark Mode) -->
             <div id="question-cards" class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <!-- Cards di-render via JS -->
+                <!-- Di-render via JS -->
             </div>
-        </section>
 
-        <!-- ================= A MOMENT FROM A SESSION (RECAP HIGHLIGHT) ================= -->
-        <section id="your-recap" class="rounded-[24px] bg-[#F8FAFC] border border-slate-200/80 p-6 sm:p-9 space-y-6">
-            <div class="flex items-center justify-between gap-2">
+        </div>
+    </section>
+
+    <!-- ================= 4. AFTER YOUR SESSION (FEEDBACK YOU CAN ACT ON) ================= -->
+    <section id="your-feedback" class="scroll-target max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            
+            <!-- Kolom Kiri -->
+            <div class="lg:col-span-5 space-y-4">
                 <span class="text-[10px] font-bold tracking-[0.12em] uppercase text-[#1264D6]">
-                    A MOMENT FROM A SESSION
+                    AFTER YOUR SESSION
                 </span>
-                <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-medium text-slate-500">
-                    Sample highlight
-                </span>
-            </div>
-
-            <blockquote class="m-0 text-lg sm:text-2xl font-bold text-[#0F172A] leading-snug max-w-3xl">
-                "When latency dropped 40%, I aligned design and backend on a three step flow cutting task time in half before Q3."
-            </blockquote>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-200/80">
-                <span class="text-[10px] font-semibold tracking-wider uppercase text-slate-400">
-                    04:18 &nbsp;|&nbsp; PRACTICE TRANSCRIPT
-                </span>
-                <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 rounded-full bg-[#EFF6FF] text-[#1264D6] text-[10px] font-semibold">
-                        Projection · 92%
-                    </span>
-                    <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 text-[10px] font-medium">
-                        Clear STAR flow
-                    </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-[#0F172A] leading-tight m-0">
+                    Feedback you<br>can act on.
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed m-0">
+                    Read back your answer, see what worked, and take one thing into your next rehearsal.
+                </p>
+                <div class="pt-2">
+                    <a href="{{ Auth::check() ? route('dashboard') : route('login') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1264D6] hover:bg-[#0B4FB0] text-white text-xs font-semibold shadow-sm no-underline transition-colors">
+                        Start a session →
+                    </a>
                 </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- Kolom Kanan: Kartu Sample Recap -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_32px_rgba(15,23,42,0.05)] p-6 sm:p-8 space-y-4">
+                <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400">
+                    SAMPLE RECAP &nbsp;·&nbsp; PRODUCT DESIGN
+                </span>
+
+                <h3 class="text-base sm:text-lg font-bold text-[#0F172A] m-0 leading-snug">
+                    Tell me about simplifying a complex workflow under tight constraints.
+                </h3>
+
+                <div class="rounded-xl bg-[#F4F7FB] border border-slate-100 p-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    "When latency dropped 40%, I aligned design and backend on a three step flow cutting task time in half before Q3."
+                </div>
+
                 <p class="text-xs text-slate-500 m-0">
-                    <strong class="text-[#0F172A]">Next step:</strong> Lead with user impact in your first 10 seconds.
+                    Clear STAR flow: situation, action, and result are all there.
                 </p>
-                <a href="{{ Auth::check() ? route('dashboard') : route('login') }}" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[#0F172A] text-xs font-semibold no-underline transition-colors">
-                    Practice another →
+
+                <div class="rounded-xl bg-[#FEF3C7] border border-amber-200/80 p-4 space-y-0.5">
+                    <p class="text-[10px] font-bold text-[#92400E] uppercase tracking-wider m-0">Try next</p>
+                    <p class="text-xs font-medium text-[#78350F] m-0">
+                        Lead with user impact in your first 15 seconds.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ================= 5. ABOUT US (SOFT GRAY FULL-WIDTH) ================= -->
+    <section id="about-us" class="w-full bg-[#F5F7FA] border-y border-slate-100 py-16 sm:py-20">
+        <div class="scroll-target max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            
+            <div class="lg:col-span-5 space-y-3.5">
+                <span class="text-[10px] font-bold tracking-[0.12em] uppercase text-[#1264D6]">
+                    ABOUT US
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-[#0F172A] leading-tight m-0">
+                    Better interviews start<br>with a place to<br>practice.
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed m-0">
+                    Cakap is an AI interview practice space. It helps you turn what you know into answers you can say with confidence.
+                </p>
+            </div>
+
+            <div class="lg:col-span-7 divide-y divide-slate-200/80">
+                <div class="py-4 first:pt-0">
+                    <h3 class="text-sm font-bold text-[#0F172A] m-0">Practice, not pressure</h3>
+                    <p class="text-xs text-slate-500 mt-1 mb-0">
+                        Rehearse before the interview, at your own pace.
+                    </p>
+                </div>
+                <div class="py-4">
+                    <h3 class="text-sm font-bold text-[#0F172A] m-0">Feedback, not guesswork</h3>
+                    <p class="text-xs text-slate-500 mt-1 mb-0">
+                        See what worked and what to improve next.
+                    </p>
+                </div>
+                <div class="py-4 last:pb-0">
+                    <h3 class="text-sm font-bold text-[#0F172A] m-0">Your voice, not a script</h3>
+                    <p class="text-xs text-slate-500 mt-1 mb-0">
+                        Build clearer answers in your own words.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ================= 6. FULL-WIDTH BLUE CTA BANNER ================= -->
+    <section class="w-full bg-[#1565D8] py-20 sm:py-24 px-4 sm:px-6 text-center">
+        <div class="scroll-target max-w-2xl mx-auto space-y-4">
+            <h2 class="text-2xl sm:text-4xl font-bold text-white leading-tight m-0">
+                Your next interview shouldn't<br>be your first rehearsal.
+            </h2>
+            <p class="text-xs sm:text-sm text-blue-100 m-0">
+                Pick a question. Practice your answer. Know what to improve.
+            </p>
+            <div class="pt-3">
+                <a href="{{ Auth::check() ? route('dashboard') : route('register') }}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-blue-50 text-[#1264D6] text-xs font-bold no-underline transition-colors shadow-md">
+                    Start a session →
                 </a>
             </div>
-        </section>
+        </div>
+    </section>
 
-    </main>
-
-    <!-- ================= FOOTER ================= -->
-    <footer class="border-t border-slate-100 bg-white">
+    <!-- ================= 7. MINIMAL FOOTER ================= -->
+    <footer class="scroll-target bg-white border-t border-slate-100">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
             <div class="md:col-span-5 space-y-2.5">
                 <img src="{{ asset('img/logo.png') }}" alt="Cakap" class="h-7 w-auto object-contain">
                 <p class="text-xs text-slate-400 m-0 leading-relaxed">
-                    A place to practice.<br>
-                    Made for your next step.
+                    AI interview practice.<br>
+                    Clear feedback. A stronger next answer.
                 </p>
             </div>
 
-            <div class="md:col-span-3 space-y-2">
+            <div class="md:col-span-4 space-y-2">
                 <p class="text-[10px] font-bold tracking-wider uppercase text-slate-400 m-0">PRACTICE</p>
                 <div class="flex flex-col space-y-1.5 text-xs text-slate-600">
                     <a href="#how-it-works" class="hover:text-[#1264D6] no-underline">How it works</a>
                     <a href="#question-bank" class="hover:text-[#1264D6] no-underline">Question bank</a>
-                    <a href="#your-recap" class="hover:text-[#1264D6] no-underline">Your recap</a>
+                    <a href="#about-us" class="hover:text-[#1264D6] no-underline">About us</a>
                 </div>
-            </div>
-
-            <div class="md:col-span-4 space-y-3">
-                <p class="text-[10px] font-bold tracking-wider uppercase text-[#1264D6] m-0">TAKE YOUR FIRST STEP</p>
-                <p class="text-sm font-bold text-[#0F172A] m-0">Make your next impression count.</p>
-                <a href="{{ Auth::check() ? route('dashboard') : route('register') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1264D6] hover:bg-[#0B4FB0] text-white text-xs font-semibold no-underline transition-colors">
-                    Start practicing →
-                </a>
             </div>
         </div>
 
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>&copy; cakap {{ date('Y') }}</span>
-            <span>Your space to practice, compose, and prepare.</span>
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 border-t border-slate-100 text-[11px] text-slate-400">
+            &copy; cakap {{ date('Y') }}
         </div>
     </footer>
 
@@ -532,62 +540,71 @@
         const questionData = {
             design: [
                 {
-                    tag: 'SYSTEMS THINKING',
-                    title: 'Tell me about simplifying a complex workflow under tight constraints.',
-                    desc: 'Cover the constraint, trade-off, and user impact.',
-                    time: 'Target: 3–4 min'
+                    tag: 'Systems thinking',
+                    title: 'Tell me about a complex workflow you simplified.',
+                    desc: 'Practice explaining your decisions and impact.',
+                    time: '3–4 min',
+                    featured: true
                 },
                 {
-                    tag: 'ALIGNMENT',
-                    title: 'Share a design decision stakeholders pushed back on and how you resolved it.',
-                    desc: 'Show how you tested assumptions and built consensus.',
-                    time: 'Target: 3 min'
+                    tag: 'Alignment',
+                    title: 'Tell me about a design decision you had to defend.',
+                    desc: 'Practice making your case and handling pushback.',
+                    time: '3 min',
+                    featured: false
                 },
                 {
-                    tag: 'STRATEGY',
-                    title: 'How do you cut scope when a launch timeline shrinks by half?',
-                    desc: 'Explain how you protected the core user path.',
-                    time: 'Target: 3–4 min'
+                    tag: 'Strategy',
+                    title: 'How would you cut scope if your timeline halved?',
+                    desc: 'Practice prioritizing what matters most.',
+                    time: '3–4 min',
+                    featured: false
                 }
             ],
             engineering: [
                 {
-                    tag: 'ARCHITECTURE',
-                    title: 'Walk me through a performance bottleneck you diagnosed and fixed in production.',
-                    desc: 'Highlight metrics before/after and root-cause analysis.',
-                    time: 'Target: 4 min'
+                    tag: 'Architecture',
+                    title: 'Walk me through a performance bottleneck you fixed.',
+                    desc: 'Practice explaining root-cause analysis and metrics.',
+                    time: '4 min',
+                    featured: true
                 },
                 {
-                    tag: 'SYSTEM DESIGN',
-                    title: 'How do you design an API to handle sudden traffic spikes gracefully?',
-                    desc: 'Discuss caching, rate limiting, and fallback strategies.',
-                    time: 'Target: 4–5 min'
+                    tag: 'System design',
+                    title: 'How do you design an API for sudden traffic spikes?',
+                    desc: 'Practice discussing caching and fallback strategies.',
+                    time: '4–5 min',
+                    featured: false
                 },
                 {
-                    tag: 'COLLABORATION',
-                    title: 'Tell me about a technical debt trade-off you negotiated with product.',
-                    desc: 'Explain business risk vs. engineering velocity.',
-                    time: 'Target: 3 min'
+                    tag: 'Collaboration',
+                    title: 'Tell me about a technical debt trade-off you negotiated.',
+                    desc: 'Practice balancing business risk and velocity.',
+                    time: '3 min',
+                    featured: false
                 }
             ],
             leadership: [
                 {
-                    tag: 'OWNERSHIP',
-                    title: 'Describe a project that went off-track and how you brought the team back.',
-                    desc: 'Focus on communication, prioritization, and accountability.',
-                    time: 'Target: 3–4 min'
+                    tag: 'Ownership',
+                    title: 'Describe a project that went off-track and how you recovered.',
+                    desc: 'Practice showing communication and accountability.',
+                    time: '3–4 min',
+                    featured: true
                 },
                 {
-                    tag: 'MENTORSHIP',
-                    title: 'How have you helped a teammate level up through constructive feedback?',
-                    desc: 'Share the context, approach, and measurable growth.',
-                    time: 'Target: 3 min'
+                    tag: 'Mentorship',
+                    title: 'How have you helped a teammate grow through feedback?',
+                    desc: 'Practice sharing context and measurable growth.',
+                    time: '3 min',
+                    featured: false
                 },
                 {
-                    tag: 'DECISION MAKING',
-                    title: 'Tell me about making a high-stakes call with incomplete information.',
-                    desc: 'Outline how you weighed risks and aligned stakeholders.',
-                    time: 'Target: 3–4 min'
+                    tag: 'Decision making',
+                    title: 'Tell me about a high-stakes call with incomplete data.',
+                    desc: 'Practice outlining risk trade-offs clearly.',
+                    time: '3–4 min',
+                    featured: false
                 }
             ]
         };
@@ -597,49 +614,77 @@
             const items = questionData[track] || questionData.design;
 
             container.innerHTML = items.map(item => `
-                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-xs hover:shadow-md hover:border-[#1264D6]/40 transition-all flex flex-col justify-between space-y-5">
+                <a href="${practiceUrl}" class="group rounded-2xl p-6 flex flex-col justify-between space-y-6 no-underline transition-all duration-300 ${item.featured ? 'bg-[#1D3B68] border border-[#3B82F6]/40 shadow-[0_12px_28px_rgba(0,0,0,0.22)]' : 'bg-[#162947] border border-white/10 hover:border-white/25 hover:bg-[#1A3155]'}">
                     <div class="space-y-2.5">
-                        <span class="inline-block px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#1264D6] text-[9px] font-bold tracking-wider uppercase">
+                        <span class="text-[10px] font-semibold tracking-wide ${item.featured ? 'text-[#93C5FD]' : 'text-slate-400'}">
                             ${item.tag}
                         </span>
-                        <h3 class="text-sm sm:text-base font-bold text-[#0F172A] m-0 leading-snug">
+                        <h3 class="text-sm sm:text-base font-bold text-white m-0 leading-snug">
                             ${item.title}
                         </h3>
-                        <p class="text-xs text-slate-400 m-0 leading-relaxed">
+                        <p class="text-xs text-slate-300/80 m-0 leading-relaxed">
                             ${item.desc}
                         </p>
                     </div>
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                        <span class="text-slate-400">${item.time}</span>
-                        <a href="${practiceUrl}" class="font-semibold text-[#1264D6] hover:text-[#0B4FB0] no-underline">
-                            Practice this →
-                        </a>
+                    <div class="flex items-end justify-between pt-2">
+                        <div>
+                            ${item.featured ? '<span class="block text-[10px] font-semibold text-[#60A5FA] mb-0.5">Start here</span>' : ''}
+                            <span class="text-[11px] text-slate-400">${item.time}</span>
+                        </div>
+                        <span class="w-8 h-8 rounded-full flex items-center justify-center transition-transform duration-200 group-hover:translate-x-1 ${item.featured ? 'bg-white text-[#1264D6]' : 'bg-white/10 text-white group-hover:bg-white/20'}">
+                            →
+                        </span>
                     </div>
-                </div>
+                </a>
             `).join('');
 
-            document.querySelectorAll('.bank-tab').forEach(btn => {
-                if (btn.dataset.tab === track) {
-                    btn.className = 'bank-tab px-3.5 py-1.5 rounded-lg bg-white text-[#1264D6] shadow-xs text-xs font-semibold border-0 cursor-pointer transition-all';
-                } else {
-                    btn.className = 'bank-tab px-3.5 py-1.5 rounded-lg bg-transparent text-slate-500 hover:text-[#0F172A] text-xs font-semibold border-0 cursor-pointer transition-all';
-                }
+            // Animasi fade-in kartu saat ganti tab
+            container.querySelectorAll(':scope > a').forEach((card, idx) => {
+                card.classList.add('reveal', `reveal-delay-${(idx % 3) + 1}`);
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => card.classList.add('is-visible'));
+                });
             });
 
-            document.querySelectorAll('.track-pill').forEach(pill => {
-                if (pill.dataset.track === track) {
-                    pill.className = 'track-pill px-3.5 py-1.5 rounded-lg bg-[#EFF6FF] text-[#1264D6] font-semibold border-0 cursor-pointer transition-colors';
+            // Update state tab aktif
+            document.querySelectorAll('.bank-tab').forEach(btn => {
+                if (btn.dataset.tab === track) {
+                    btn.className = 'bank-tab px-4 py-2 rounded-lg bg-white text-[#0F203E] text-xs font-semibold border-0 cursor-pointer transition-all';
                 } else {
-                    pill.className = 'track-pill px-3.5 py-1.5 rounded-lg bg-transparent text-slate-500 hover:text-[#0F172A] border-0 cursor-pointer transition-colors';
+                    btn.className = 'bank-tab px-4 py-2 rounded-lg bg-transparent text-slate-300 hover:text-white text-xs font-semibold border-0 cursor-pointer transition-all';
                 }
             });
         }
 
+        function initScrollAnimations() {
+            // Efek melayang pelan untuk 4 kartu di Hero
+            document.querySelectorAll('.hero-card').forEach((card, i) => {
+                card.classList.add(`hero-float-${i + 1}`);
+            });
+
+            // Target scroll in & out
+            const targets = document.querySelectorAll('.scroll-target');
+            targets.forEach(el => el.classList.add('reveal'));
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                    } else {
+                        entry.target.classList.remove('is-visible');
+                    }
+                });
+            }, {
+                threshold: 0.12,
+                rootMargin: '0px 0px -40px 0px'
+            });
+
+            targets.forEach(el => observer.observe(el));
+        }
+
         function toggleHomeProfileMenu() {
             const dropdown = document.getElementById('home-profile-dropdown');
-            if (dropdown) {
-                dropdown.classList.toggle('hidden');
-            }
+            if (dropdown) dropdown.classList.toggle('hidden');
         }
 
         document.addEventListener('click', function (e) {
@@ -650,7 +695,10 @@
             }
         });
 
-        document.addEventListener('DOMContentLoaded', () => filterQuestions('design'));
+        document.addEventListener('DOMContentLoaded', () => {
+            filterQuestions('design');
+            initScrollAnimations();
+        });
     </script>
 </body>
 </html>
