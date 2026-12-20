@@ -10,13 +10,13 @@ Tidak semua komponen di **Cakap** dilatih dari nol: model *Classical ML* (**Mode
 
 | Dataset / Sumber Data | Skala, Karakteristik, & Domain | Digunakan untuk Apa? | Model / Komponen yang Dihasilkan | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **`CREMA-D`** *(Crowd-sourced Emotional Multimodal Actors Dataset)* | **`7.442` klip video + audio** (`7.441` lolos filter kualitas), **`91` aktor**, `12` kalimat, **`6` kelas emosi** (`ANG`, `DIS`, `FEA`, `HAP`, `NEU`, `SAD`), intensitas `LO/MD/HI/XX`, serta `summaryTable.csv` & `tabulatedVotes.csv`. Domain: ekspresi emosi berakting. | **Melatih Model 1 — Klasifikasi Emosi Multimodal** (*Lapis 3 & Proyek Inti Kuliah ML*) dengan *Lockbox Held-Out Test* (`16%` / `15` aktor) + `5-Fold GroupKFold` by `actor_id` + kalibrasi `sigmoid`. | `models/cremad_emotion/`: **`visual_model.joblib`** (`LogisticRegression`, `202` fitur; *visual fallback* & input `Late Fusion`), **`audio_model.joblib`** (`XGBoost`, `88` fitur `eGeMAPSv02`), **`early_fusion_model.joblib`** (`LightGBM`, `290` fitur), dan **`late_fusion_meta_model.joblib`** (`Stacking`, `72,68%` *in-domain*). **Default produksi memakai `late_fusion_weighted` (`0,58 Vis + 0,42 Aud`, `71,22%`)** sebagai mitigasi konservatif *domain shift* (`79,5% NEU` vs `9,0% NEU` tanpa label *ground truth*). | **Selesai Training & Audit Domain Shift (`Sprint 1–2`)** |
+| **`CREMA-D`** *(Crowd-sourced Emotional Multimodal Actors Dataset)* | **`7.442` klip video + audio** (`7.441` lolos filter kualitas), **`91` aktor**, `12` kalimat, **`6` kelas emosi** (`ANG`, `DIS`, `FEA`, `HAP`, `NEU`, `SAD`), intensitas `LO/MD/HI/XX`, serta `summaryTable.csv` & `tabulatedVotes.csv`. Domain: ekspresi emosi berakting. | **Melatih Model 1 — Klasifikasi Emosi Multimodal** (*Lapis 3 & Proyek Inti Kuliah ML*) dengan *Lockbox Held-Out Test* (`16%` / `15` aktor) + `5-Fold GroupKFold` by `actor_id` + kalibrasi `sigmoid`. | `models/cremad_emotion/`: **`visual_model.joblib`** (`LogisticRegression`, `202` fitur; *visual fallback* & input `Late Fusion`), **`audio_model.joblib`** (`XGBoost`, `88` fitur `eGeMAPSv02`), **`early_fusion_model.joblib`** (`LightGBM`, `290` fitur), dan **`late_fusion_meta_model.joblib`** (`Stacking`, `72,68%` *in-domain*). **Default produksi memakai `late_fusion_weighted` (`0,58 Vis + 0,42 Aud`, `71,22%`)** sebagai mitigasi konservatif *domain shift* (`79,5% NEU` vs `9,0% NEU` tanpa label *ground truth*). | **Selesai (`Sprint 1` 6 kelas, `1b` 3 kelompok, `1c` WavLM) + Audit Domain Shift (`Sprint 2`)** |
 | **`AI4A-lab/RecruitView`** *(Hugging Face, lisensi **`CC BY-NC 4.0`**)* | **`2.011` klip video wawancara kerja naturalistik** dari `331` sesi (`>300` partisipan), dilengkapi `27.000+` penilaian berpasangan psikolog klinis pada *English interviews* (`12` target; split resmi `1.404/290/317`). | **1) Melatih Model 2 — Regresor Skor Ringkasan Wawancara** (*Lapis 2*) pada **split internal `GroupShuffleSplit` `18% user_no`** (`4` target prioritas) + `5-Fold GroupKFold` by `user_no`.<br>**2) Audit *Domain Shift* Model 1** (tanpa label emosi) lewat `recruitview_sample_features.parquet`. | `models/recruitview_evaluator/`: Model terpilih `RandomForestRegressor` (`Overall Performance`, `Facial Expression`, `Speaking Skills` — $\rho$ `0,508–0,517`) & `XGBRegressor` (`Confidence Score` — $\rho$ `0,458`), melampaui baseline minimal `DummyRegressor` & `Ridge` (`5` fitur) untuk persentil indikatif (`0–100`). | **Ekstraksi & Training Selesai (`Sprint 2`)** |
 | **Kalibrasi Tatapan Awal Sesi** *(Data Sesaat per User)* | Video singkat **`3–5` detik** di awal sesi saat pengguna melihat lensa kamera vs tengah layar soal (*ephemeral*, lokal). | **Kalibrasi *Direct Eye Contact* per Sesi** (*Lapis 1*) lewat `fit_camera_screen_calibration` — **bukan** untuk melatih model ML global. | Parameter jangkar kamera-vs-layar per sesi untuk menghitung `calibrated_eye_contact_ratio`, `look_down_ratio`, dan segmen `off_screen_segments` bertimestamp secara jujur. | **Kode Siap Uji (`Sprint 2`)** |
 | **Golden Test Set Indonesia** *(Kurasi Lokal Tim)* | **`15–20` klip simulasi wawancara Bahasa Indonesia** lengkap dengan anotasi waktu kejadian (*filler*, jeda hening, lepas layar). | **Hanya untuk Validasi & Uji Sistem (`Testing Only`)**, **tidak** digunakan untuk melatih Model 1/Model 2 maupun menyetel ambang $\tau$. | Evaluasi *event-level* **Precision/Recall** deteksi kata pengisi (*Acoustic-First* + STT) & pengukuran Lapis 1 serta *end-to-end smoke test* rubrik `configs/rubrics.yaml`. | **Rencana (`Sprint 3–4`)** |
 
 > **Catatan Komponen *Pretrained* & Deterministik (Tidak Dilatih Ulang):**
-> - **Ekstraksi Fitur Terpadu (`Sprint 1–2`):** Menggunakan `MediaPipe Face Landmarker` (`478` *landmarks*, `52` *ARKit blendshapes*, iris `468 & 473`), `Silero VAD`, dan `openSMILE eGeMAPSv02` (`88` fitur akustik) secara langsung sebagai *feature extractor* tanpa melatih ulang jaringan deep learning pengenalan wajah/suara.
+> - **Ekstraksi Fitur Terpadu (`Sprint 1–2`):** Menggunakan `MediaPipe Face Landmarker` (`478` *landmarks*, `52` *ARKit blendshapes*, iris `468 & 473`), `Silero VAD`, dan `openSMILE eGeMAPSv02` (`88` fitur akustik) secara langsung sebagai *feature extractor* tanpa melatih ulang jaringan deep learning pengenalan wajah/suara. Sejak `Sprint 1c`, **`WavLM`** (encoder dibekukan) tersedia sebagai alternatif/embedding audio untuk Model 1.
 > - **Transkripsi & Evaluasi Konten (`Sprint 3–4`):** Menggunakan **`faster-whisper`** (*pretrained STT* dengan `initial_prompt` gumaman Bahasa Indonesia), **Rubrik Deterministik per `question_id`** (`intro`, `behavioral` STAR, `technical`), dan LLM lokal **`Ollama` (`Qwen2.5`)** (atau Cloud API *opt-in*) tanpa melakukan *fine-tuning* LLM.
 
 ---
@@ -315,6 +315,23 @@ Seluruh kode Sprint 1 telah diimplementasikan, diekstraksi (`7.442` klip), serta
      - **Dampak pada Mode Fusion (`196` multimodal + `4` *visual fallback*):** `late_fusion_stacking` memprediksi **`91,0%` emosi negatif** (`DIS 58,5%`, `ANG 30,5%`, `NEU 9,0%`, `shift_rate = 0,09`); `early_fusion` memprediksi **`84,0%` negatif** (`NEU 15,0%`); sedangkan **`late_fusion_weighted`** (`0,58 × P_visual + 0,42 × P_audio`) meredam skor puncak ke bawah `tau = 0,45` sehingga **`79,5%` klip jatuh ke `NEU`** (`ANG 10,5%`, `DIS 9,5%`, `SAD 0,5%`; `shift_rate = 0,795`).
    - **Keputusan Rekayasa & Celah Metodologis yang Diakui:** `default_fusion_mode` di `extractors.yaml` & `cremad_pipeline.py` dialihkan ke **`late_fusion_weighted`** sebagai **mitigasi risiko *post-hoc* konservatif** (dengan selisih akurasi *in-domain* `1,46%` yang masih berada dalam *noise* `15` aktor). **Batasan wajib dicatat:** tanpa *ground truth* emosi pada `RecruitView`, bergesernya distribusi menjadi `79,5% NEU` belum membuktikan akurasi lintas domain secara terukur (berisiko *mode collapse* ke `NEU`), dan kesesuaian terhadap wawancara berbahasa Indonesia baru dapat dibuktikan setelah anotasi manual klip Indonesia pada Golden Set Sprint 3–4.
 
+7. **Eksperimen Lanjutan: Pengelompokan 3 Kelas (`Sprint 1b`, skema `arousal_3`, Selesai):**
+   - **Skema (dibekukan):** `EXPRESSIVE` = {`HAP`}, `CALM_FLAT` = {`NEU`,`SAD`,`DIS`}, `TENSE` = {`ANG`,`FEA`} — diturunkan dari model dimensi *valence–arousal* (circumplex) + makna produk, **bukan** dari test set.
+   - **Dua pendekatan:** *direct* (latih ulang target 3 kelompok) vs *agregasi* (jumlahkan probabilitas 6 kelas; `aggregate_probabilities_by_group`).
+   - **Metrik utama:** balanced accuracy `exp_1d_late_fusion_weighted`, `argmax`, CI95 bootstrap per aktor; pembanding tebakan konstan `1/3`; baseline kelas terbesar `0,488`.
+   - **Hasil held-out (`1.230` klip / `15` aktor):** direct `0,780` vs agregasi `0,758`; selisih `+0,022` CI `[−0,009; +0,054]` → **tidak nyata**. Dua selisih signifikan (audio & stacking) justru menguntungkan **agregasi**.
+   - **Keputusan:** **tetap pakai model 6 kelas + agregasi** (tanpa melatih model baru). Rincian: `LOCAL_PROGRESS.md` bagian 1b.3 & 1b.3b.
+   - **Kelemahan:** `FEA` hanya ~`50–60%` terbaca `TENSE`; `CALM_FLAT` mencampur `NEU/SAD/DIS` → pemetaan UI harus hati-hati (jangan peta apa adanya ke *"Tenang/Fokus"*).
+   - **Belum:** `predict_emotion_*` & `smooth_window_predictions` belum diadaptasi untuk kelas kelompok (logika margin netral masih mencari `NEU`).
+
+8. **Ekstraksi Audio `WavLM` (`Sprint 1c` — kode siap, belum dijalankan):**
+   - **Motivasi:** modalitas **audio** paling lemah (`53,90%`); `eGeMAPSv02` level *Functionals* membuang dinamika waktu.
+   - **Pendekatan:** encoder **`WavLM` dibekukan** (`src/extractors/audio_wavlm.py`) → vektor embedding; **classifier classical ML tetap dilatih dari nol** (scope "from scratch" dijaga).
+   - **Perbandingan:** `egemaps` vs `wavlm` vs `hybrid` lewat `src/training/cremad_audio_compare.py` (split aktor & kalibrasi identik). Kolom `wavlm_*` otomatis masuk blok **audio** dan **early fusion** di `split_feature_columns`.
+   - **Config:** bagian `wavlm` di `configs/extractors.yaml` (default `enabled: false`, `layers: [12]`, `pooling: [mean, std]` → `1536` dimensi; `normalize_rms: false` untuk SSL).
+   - **Notebook:** `07_audio_wavlm_compare.ipynb` — resolusi dataset mengikuti Notebook 01 (arsip CREMA-D dari **Google Drive**, bukan GitHub).
+   - **Status:** kode, config, test, notebook **siap**; **belum dijalankan di Colab**. Hindari encoder yang pernah dilatih pada CREMA-D (*leakage*).
+
 ---
 
 ## 8. Rancangan Sprint 2–4 (Peningkatan V3)
@@ -358,11 +375,12 @@ Cakap/ml/
 ├── ML_PIPELINE_DESIGN.md            # Dokumen V3 ini
 ├── PROPOSAL_PROYEK_ML.md
 ├── LOCAL_PROGRESS.md                # Catatan progres per sprint
+├── RINGKASAN_PIPELINE.md            # Ringkasan alur pipeline (dokumen serah terima)
 ├── README.md
 ├── requirements_colab.txt
 ├── requirements_app.txt
 ├── configs/
-│   ├── extractors.yaml              # Video/Audio/VAD/Gaze, Windowing, STT & Acoustic-First Filler
+│   ├── extractors.yaml              # Video/Audio/VAD/Gaze, Windowing, WavLM, STT & Acoustic-First Filler
 │   ├── rubrics.yaml                 # Rubrik deterministik (intro/behavioral STAR/technical) + LLM Ollama
 │   ├── training_cremad.yaml         # Held-out 16%, 5-fold GroupKFold, param_grids, sigmoid cal
 │   └── training_recruitview.yaml    # Target delivery, GroupKFold by user_no, Dummy & Ridge-5 baselines, SHAP
@@ -371,7 +389,9 @@ Cakap/ml/
 │   ├── 02_train_eval_cremad.ipynb
 │   ├── 03_extract_recruitview_drive.ipynb
 │   ├── 04_train_eval_recruitview.ipynb
-│   └── 05_eval_sprint3_content_id.ipynb
+│   ├── 05_eval_sprint3_content_id.ipynb
+│   ├── 06_train_eval_cremad_3class.ipynb
+│   └── 07_audio_wavlm_compare.ipynb
 ├── src/
 │   ├── utils/config.py
 │   ├── preprocessing/media_splitter.py
@@ -380,20 +400,25 @@ Cakap/ml/
 │   │   ├── gaze_calibration.py      # Pre-session camera-vs-screen calibration & off-screen segments
 │   │   ├── audio_opensmile.py       # Silero VAD + extract_long_pauses + RMS norm + openSMILE eGeMAPS
 │   │   ├── feature_aggregator.py    # Clip aggregation, temporal thirds deltas, sliding windows, smoothing
+│   │   ├── audio_wavlm.py           # (Sprint 1c) Frozen WavLM audio embeddings + batch extraction
 │   │   ├── stt_whisper.py           # faster-whisper Bahasa Indonesia + initial_prompt + WPM
 │   │   └── filler_detector.py       # Acoustic-first VAD gap + pitch stability + lexical/repeat rules + P/R/F1
 │   ├── content/
 │   │   ├── rubric_evaluator.py      # Rubrik question_id, Ollama Qwen2.5, JSON validation, cache, UU PDP gate
 │   │   └── golden_eval.py           # Evaluasi event-level Golden Test Set Indonesia
 │   ├── training/
-│   │   ├── cremad_pipeline.py       # Held-out split, tuning, CalibratedClassifierCV, domain shift
+│   │   ├── cremad_pipeline.py       # Held-out split, tuning, CalibratedClassifierCV, domain shift, 3-class grouping
+│   │   ├── cremad_audio_compare.py  # (Sprint 1c) eGeMAPS vs WavLM vs hybrid comparison
 │   │   └── recruitview_pipeline.py  # RecruitView HF/EDA, locked gaze extraction, baselines, TreeSHAP, percentiles
 │   └── [Sprint 4: inference/infer_single.py, feedback_merger.py, session_analyzer.py]
 ├── models/
-│   ├── cremad_emotion/              # Terisi 7 artefak skenario 'all' (.joblib diabaikan .gitignore)
-│   └── recruitview_evaluator/       # Terisi 6 artefak Model 2 (.joblib diabaikan .gitignore)
+│   ├── cremad_emotion/              # 7 artefak skenario 'all' (.joblib diabaikan .gitignore)
+│   ├── cremad_emotion_3class/       # Arsip hasil 3 kelompok (Sprint 1b; negative result)
+│   └── recruitview_evaluator/       # 6 artefak Model 2 (.joblib diabaikan .gitignore)
 └── tests/
     ├── test_cremad_pipeline.py
+    ├── test_cremad_grouping.py      # Skema kelompok 3 kelas & evaluasi held-out
+    ├── test_wavlm_extractor.py      # (Sprint 1c) WavLM embedding & integrasi fitur
     ├── test_recruitview_pipeline.py
     └── test_sprint3_content.py
 ```

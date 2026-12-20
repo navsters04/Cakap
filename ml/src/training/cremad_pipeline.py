@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any, Sequence
@@ -918,6 +919,90 @@ def _filter_cremad_features(
     return df, list(allowed_intensities)
 
 
+REQUIRED_CREMAD_BUNDLE_FILES = (
+    "label_encoder.joblib",
+    "visual_model.joblib",
+    "audio_model.joblib",
+    "early_fusion_model.joblib",
+    "late_fusion_meta_model.joblib",
+    "feature_schema.json",
+    "metrics_summary.json",
+)
+
+
+def is_complete_cremad_bundle(model_dir: str | Path) -> bool:
+    """Return True when all artifacts of a saved CREMA-D bundle are present and non-empty."""
+    src = Path(model_dir)
+    if not src.exists() or not src.is_dir():
+        return False
+    return all(
+        (src / fname).is_file() and (src / fname).stat().st_size > 0
+        for fname in REQUIRED_CREMAD_BUNDLE_FILES
+    )
+
+
+def _modality_checkpoint_signature(
+    *,
+    modality: str,
+    scenario_name: str,
+    target_col: str,
+    grouping: dict[str, Any] | None,
+    feature_cols: Sequence[str],
+    model_names: Sequence[str],
+    param_grids: dict[str, Any],
+    heldout_actor_ids: Sequence[str],
+    n_dev: int,
+    n_splits: int,
+    calibration_method: str,
+    inner_cal_splits: int,
+    random_state: int,
+) -> dict[str, Any]:
+    return {
+        "modality": modality,
+        "scenario": scenario_name,
+        "target": target_col,
+        "grouping": grouping,
+        "feature_names": list(feature_cols),
+        "model_names": list(model_names),
+        "param_grids": {m: param_grids.get(m) for m in model_names},
+        "heldout_test_actor_ids": list(heldout_actor_ids),
+        "n_dev": int(n_dev),
+        "n_splits": int(n_splits),
+        "calibration_method": calibration_method,
+        "inner_cal_splits": int(inner_cal_splits),
+        "random_state": int(random_state),
+    }
+
+
+def _load_modality_checkpoint(
+    ckpt_path: Path,
+    expected_signature: dict[str, Any],
+) -> dict[str, Any] | None:
+    if not ckpt_path.is_file() or ckpt_path.stat().st_size == 0:
+        return None
+    try:
+        payload = joblib.load(ckpt_path)
+    except Exception:  # noqa: BLE001
+        return None
+    if not isinstance(payload, dict):
+        return None
+    if payload.get("signature") != expected_signature:
+        return None
+    pack = payload.get("pack")
+    return pack if isinstance(pack, dict) else None
+
+
+def _save_modality_checkpoint(
+    ckpt_path: Path,
+    signature: dict[str, Any],
+    pack: dict[str, Any],
+) -> None:
+    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = ckpt_path.with_suffix(".joblib.tmp")
+    joblib.dump({"signature": signature, "pack": pack}, tmp_path)
+    tmp_path.replace(ckpt_path)
+
+
 def run_cremad_experiments(
     features_df: pd.DataFrame,
     training_cfg: dict[str, Any],
@@ -925,12 +1010,16 @@ def run_cremad_experiments(
     scenario_name: str = "all",
     allowed_intensities: Sequence[str] | None = None,
     expected_heldout_actor_ids: Sequence[str] | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Train with GroupShuffleSplit lockbox test, GroupKFold tuning/calibration, and fusion.
 
     When `training_cfg["grouping"]["active"]` names a scheme, the target becomes the emotion group
     (direct group training). `expected_heldout_actor_ids` makes the run fail fast unless the
     lockbox actors match a reference run, which keeps 6-class and group results comparable.
+    When `resume=True` and `output_dir` is set, completed per-modality packs (`visual`, `audio`,
+    `early_fusion`) are checkpointed atomically under `<output_dir>/.checkpoints/` and removed
+    once the final bundle is saved.
     """
     ds_cfg = training_cfg.get("dataset", {})
     cv_cfg = training_cfg.get("cv", {})
@@ -994,43 +1083,56 @@ def run_cremad_experiments(
     cal_method = str(cal_cfg.get("method", "sigmoid"))
     inner_cal_splits = int(cal_cfg.get("inner_splits", 3))
 
-    # Step 2: Dev CV Tuning & Probability Calibration per Modality
-    vis_pack = _run_tuned_cv_for_modality(
-        dev_df[feat_groups["visual"]].to_numpy(dtype=np.float32),
-        y_dev,
-        groups_dev,
-        dev_splits,
-        model_names,
-        param_grids,
-        class_names,
-        calibration_method=cal_method,
-        inner_cal_splits=inner_cal_splits,
-        random_state=random_state,
-    )
-    aud_pack = _run_tuned_cv_for_modality(
-        dev_df[feat_groups["audio"]].to_numpy(dtype=np.float32),
-        y_dev,
-        groups_dev,
-        dev_splits,
-        model_names,
-        param_grids,
-        class_names,
-        calibration_method=cal_method,
-        inner_cal_splits=inner_cal_splits,
-        random_state=random_state,
-    )
-    early_pack = _run_tuned_cv_for_modality(
-        dev_df[feat_groups["early_fusion"]].to_numpy(dtype=np.float32),
-        y_dev,
-        groups_dev,
-        dev_splits,
-        model_names,
-        param_grids,
-        class_names,
-        calibration_method=cal_method,
-        inner_cal_splits=inner_cal_splits,
-        random_state=random_state,
-    )
+    # Step 2: Dev CV Tuning & Probability Calibration per Modality (with optional checkpointing)
+    ckpt_dir = (Path(output_dir) / ".checkpoints") if (resume and output_dir is not None) else None
+
+    def _run_or_load_modality(modality: str, feature_cols: list[str]) -> dict[str, Any]:
+        ckpt_path = (ckpt_dir / f"{modality}.joblib") if ckpt_dir is not None else None
+        sig = (
+            _modality_checkpoint_signature(
+                modality=modality,
+                scenario_name=scenario_name,
+                target_col=target_col,
+                grouping=grouping,
+                feature_cols=feature_cols,
+                model_names=model_names,
+                param_grids=param_grids,
+                heldout_actor_ids=heldout_actor_ids,
+                n_dev=len(dev_df),
+                n_splits=n_splits,
+                calibration_method=cal_method,
+                inner_cal_splits=inner_cal_splits,
+                random_state=random_state,
+            )
+            if ckpt_path is not None
+            else None
+        )
+        if ckpt_path is not None and sig is not None:
+            cached_pack = _load_modality_checkpoint(ckpt_path, sig)
+            if cached_pack is not None:
+                print(f"[checkpoint] Loaded '{modality}' from {ckpt_path}")
+                return cached_pack
+
+        pack = _run_tuned_cv_for_modality(
+            dev_df[feature_cols].to_numpy(dtype=np.float32),
+            y_dev,
+            groups_dev,
+            dev_splits,
+            model_names,
+            param_grids,
+            class_names,
+            calibration_method=cal_method,
+            inner_cal_splits=inner_cal_splits,
+            random_state=random_state,
+        )
+        if ckpt_path is not None and sig is not None:
+            _save_modality_checkpoint(ckpt_path, sig, pack)
+            print(f"[checkpoint] Saved '{modality}' to {ckpt_path}")
+        return pack
+
+    vis_pack = _run_or_load_modality("visual", feat_groups["visual"])
+    aud_pack = _run_or_load_modality("audio", feat_groups["audio"])
+    early_pack = _run_or_load_modality("early_fusion", feat_groups["early_fusion"])
 
     # Step 3: Late Fusion trained strictly on calibrated OOF dev probabilities
     late_dev_res, late_artifacts = evaluate_late_fusion_oof(
@@ -1149,6 +1251,8 @@ def run_cremad_experiments(
 
     if output_dir is not None:
         save_cremad_bundle(bundle, output_dir)
+        if ckpt_dir is not None and ckpt_dir.exists():
+            shutil.rmtree(ckpt_dir, ignore_errors=True)
 
     return bundle
 
