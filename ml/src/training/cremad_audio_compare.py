@@ -126,11 +126,11 @@ def compare_audio_feature_sets(
                 out_dir, frame, scenario_name=scenario_name, training_cfg=cfg
             )
             if resumed is not None:
-                print(f"[compare] Loaded completed run 'audio_{name}' from {out_dir}")
+                print(f"[compare] Loaded completed run 'audio_{name}' from {out_dir}", flush=True)
                 results[name] = resumed
                 continue
 
-        print(f"[compare] Running 'audio_{name}'...")
+        print(f"[compare] Running 'audio_{name}'...", flush=True)
         results[name] = run_cremad_experiments(
             frame,
             cfg,

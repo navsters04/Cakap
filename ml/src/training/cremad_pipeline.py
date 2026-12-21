@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -654,8 +655,17 @@ def _run_tuned_cv_for_modality(
     calibration_method: str = "sigmoid",
     inner_cal_splits: int = 3,
     random_state: int = 42,
+    label: str = "",
 ) -> dict[str, Any]:
     """Tune hyperparameters on dev GroupKFold, pick best model, and compute calibrated OOF probs."""
+    prefix = f"[{label}] " if label else ""
+    if label:
+        print(
+            f"[train] {label}: {X_dev.shape[0]} rows x {X_dev.shape[1]} features "
+            f"| {len(dev_splits)}-fold CV | models={list(model_names)}",
+            flush=True,
+        )
+
     results: dict[str, dict[str, Any]] = {}
     best_params_by_model: dict[str, dict[str, Any]] = {}
 
@@ -664,24 +674,46 @@ def _run_tuned_cv_for_modality(
         best_cfg_metrics: dict[str, Any] | None = None
         best_cfg_params: dict[str, Any] = {}
 
-        for params in candidates:
+        for cfg_idx, params in enumerate(candidates, start=1):
+            t_cfg = time.perf_counter()
+            if label:
+                print(
+                    f"  {prefix}{model_name} cfg {cfg_idx}/{len(candidates)} {params}...",
+                    flush=True,
+                )
             try:
                 base_est = build_classical_estimator(
                     model_name, random_state=random_state, params=params
                 )
             except ImportError:
+                if label:
+                    print(f"  {prefix}{model_name} skipped (not installed)", flush=True)
                 best_cfg_metrics = None
                 break
 
             oof_probs = np.zeros((len(y_dev), len(class_names)), dtype=np.float64)
-            for tr_idx, va_idx in dev_splits:
+            for fold_idx, (tr_idx, va_idx) in enumerate(dev_splits, start=1):
+                t_fold = time.perf_counter()
                 est = clone(base_est)
                 _fit_pipeline_balanced(est, X_dev[tr_idx], y_dev[tr_idx], model_name=model_name)
                 oof_probs[va_idx] = est.predict_proba(X_dev[va_idx])
+                if label:
+                    print(
+                        f"    {prefix}{model_name} cfg {cfg_idx}/{len(candidates)} "
+                        f"fold {fold_idx}/{len(dev_splits)} done ({time.perf_counter() - t_fold:.1f}s)",
+                        flush=True,
+                    )
 
             metrics = _compute_classification_metrics(
                 y_dev, np.argmax(oof_probs, axis=1), class_names
             )
+            if label:
+                print(
+                    f"  {prefix}{model_name} cfg {cfg_idx}/{len(candidates)} "
+                    f"-> acc={metrics['accuracy']:.4f} macro_f1={metrics['macro_f1']:.4f} "
+                    f"({time.perf_counter() - t_cfg:.1f}s)",
+                    flush=True,
+                )
             if best_cfg_metrics is None or metrics["macro_f1"] > best_cfg_metrics["macro_f1"]:
                 best_cfg_metrics = metrics
                 best_cfg_params = dict(params)
@@ -699,9 +731,18 @@ def _run_tuned_cv_for_modality(
         best_model_name, random_state=random_state, params=best_params_by_model[best_model_name]
     )
 
+    if label:
+        print(
+            f"  {prefix}best={best_model_name} "
+            f"(macro_f1={results[best_model_name]['macro_f1']:.4f}) "
+            f"-> OOF calibration ({len(dev_splits)}x{inner_cal_splits})...",
+            flush=True,
+        )
+
     # Strictly out-of-fold calibrated predictions on dev_df (for leak-free late fusion training)
     oof_cal_probs = np.zeros((len(y_dev), len(class_names)), dtype=np.float64)
-    for tr_idx, va_idx in dev_splits:
+    for fold_idx, (tr_idx, va_idx) in enumerate(dev_splits, start=1):
+        t_cal = time.perf_counter()
         unique_inner = len(np.unique(groups_dev[tr_idx]))
         n_inner = min(inner_cal_splits, unique_inner)
         if n_inner >= 2:
@@ -722,13 +763,27 @@ def _run_tuned_cv_for_modality(
                 clone(best_est), X_dev[tr_idx], y_dev[tr_idx], model_name=best_model_name
             )
         oof_cal_probs[va_idx] = cal_fold.predict_proba(X_dev[va_idx])
+        if label:
+            print(
+                f"    {prefix}cal fold {fold_idx}/{len(dev_splits)} done "
+                f"({time.perf_counter() - t_cal:.1f}s)",
+                flush=True,
+            )
 
     calibrated_oof_metrics = _compute_classification_metrics(
         y_dev, np.argmax(oof_cal_probs, axis=1), class_names
     )
+    t_final = time.perf_counter()
+    if label:
+        print(f"  {prefix}fitting final calibrated {best_model_name}...", flush=True)
     final_calibrated_model = _fit_calibrated_model(
         best_est, X_dev, y_dev, dev_splits, method=calibration_method, model_name=best_model_name
     )
+    if label:
+        print(
+            f"  {prefix}final calibrated {best_model_name} done ({time.perf_counter() - t_final:.1f}s)",
+            flush=True,
+        )
 
     return {
         "best_model_name": best_model_name,
@@ -1110,7 +1165,7 @@ def run_cremad_experiments(
         if ckpt_path is not None and sig is not None:
             cached_pack = _load_modality_checkpoint(ckpt_path, sig)
             if cached_pack is not None:
-                print(f"[checkpoint] Loaded '{modality}' from {ckpt_path}")
+                print(f"[checkpoint] Loaded '{modality}' from {ckpt_path}", flush=True)
                 return cached_pack
 
         pack = _run_tuned_cv_for_modality(
@@ -1124,10 +1179,11 @@ def run_cremad_experiments(
             calibration_method=cal_method,
             inner_cal_splits=inner_cal_splits,
             random_state=random_state,
+            label=modality,
         )
         if ckpt_path is not None and sig is not None:
             _save_modality_checkpoint(ckpt_path, sig, pack)
-            print(f"[checkpoint] Saved '{modality}' to {ckpt_path}")
+            print(f"[checkpoint] Saved '{modality}' to {ckpt_path}", flush=True)
         return pack
 
     vis_pack = _run_or_load_modality("visual", feat_groups["visual"])
@@ -1135,6 +1191,7 @@ def run_cremad_experiments(
     early_pack = _run_or_load_modality("early_fusion", feat_groups["early_fusion"])
 
     # Step 3: Late Fusion trained strictly on calibrated OOF dev probabilities
+    print("[train] Fitting late fusion (weighted blend & stacking)...", flush=True)
     late_dev_res, late_artifacts = evaluate_late_fusion_oof(
         vis_pack["dev_oof_calibrated_probs"],
         aud_pack["dev_oof_calibrated_probs"],
@@ -1147,6 +1204,7 @@ def run_cremad_experiments(
     )
 
     # Step 4: Unbiased Held-Out Test Set Evaluation (on unseen actors)
+    print("[train] Evaluating on held-out test actors...", flush=True)
     X_test_vis = test_df[feat_groups["visual"]].to_numpy(dtype=np.float32)
     X_test_aud = test_df[feat_groups["audio"]].to_numpy(dtype=np.float32)
     X_test_early = test_df[feat_groups["early_fusion"]].to_numpy(dtype=np.float32)
@@ -1251,6 +1309,7 @@ def run_cremad_experiments(
 
     if output_dir is not None:
         save_cremad_bundle(bundle, output_dir)
+        print(f"[train] Saved complete bundle to {output_dir}", flush=True)
         if ckpt_dir is not None and ckpt_dir.exists():
             shutil.rmtree(ckpt_dir, ignore_errors=True)
 
