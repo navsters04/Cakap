@@ -10,7 +10,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1** | Ekstraksi & Classical ML Deteksi Emosi Multimodal (Target Mata Kuliah ML + Insight Sekunder) | `CREMA-D` (`7.442` klip, `91` aktor) | **Selesai 100% (`9 passed in 5.38s`, Artefak Tersimpan di Drive & Lokal)** |
 | **Sprint 1b** | Training langsung 3 kelompok emosi sebagai pembanding agregasi model 6 kelas | `CREMA-D` (fitur & 15 aktor held-out sama dengan Sprint 1) | **Selesai** (Notebook 06 dijalankan di Colab). **Keputusan: tetap model 6 kelas; keluaran 3 kelompok diturunkan dengan menjumlahkan probabilitas. Model hasil training langsung 3 kelompok tidak dipakai** |
-| **Sprint 1c** | Ganti/tingkatkan fitur audio dengan embedding WavLM (encoder dibekukan) vs eGeMAPS vs hybrid | `CREMA-D` (fitur & 15 aktor held-out sama dengan Sprint 1) | **Kode, config, test, & notebook siap**. **Belum dijalankan di Colab** |
+| **Sprint 1c** | Ganti/tingkatkan fitur audio dengan embedding WavLM (encoder dibekukan) vs eGeMAPS vs hybrid | `CREMA-D` (fitur & 15 aktor held-out sama dengan Sprint 1) | **Selesai evaluasi in-domain + audit domain shift `RecruitView`**: `wavlm`/`hybrid` menang nyata atas `egemaps` (`audio +11,6–12,3 pp`, `early +6,2–6,3 pp`; `NEU→TENSE` turun `13,9% → 1,7–3,3%`), bias audio `ANG 83,0%` hilang (`0,0–1,0%`), dan `TENSE` `early_fusion` turun `54,0% → 2,0–3,5%` (risiko baru: `EXPRESSIVE` tertekan ke `0,0–0,5%` oleh visual). **Menunggu uji Golden Set Indonesia & biaya inferensi** |
 | **Sprint 2** | Kalibrasi Kamera-vs-Layar & Classical ML Skor Ringkasan Wawancara | `AI4A-lab/RecruitView` (`2.011` klip, `2.007` valid / `331` user) | **Selesai** (Artefak Model 2 tersimpan di Drive & lokal; Bootstrap CI 95% Model 1 `Early Fusion 71,33% ± 1,75%` tercatat) |
 | **Sprint 3** | STT Bahasa Indonesia, *Acoustic-First* Filler Detector, & Rubrik Konten + LLM | `faster-whisper`, `Silero VAD`, Rubrik per `question_id`, `Ollama`/`Free API` | **Sedang Dikerjakan** |
 | **Sprint 4** | Integrasi End-to-End & Analisis Pola Lintas Pertanyaan | `infer_single.py`, `feedback_merger.py`, `session_analyzer.py` | **Belum Dimulai** |
@@ -261,10 +261,112 @@ Semua langkah training diorkestrasi oleh `src/training/cremad_pipeline.py` & `co
 - [x] `notebooks_colab/07_audio_wavlm_compare.ipynb`, `requirements_colab.txt` (`transformers`), `tests/test_wavlm_extractor.py`.
 - [x] Verifikasi lokal: **`52 passed`** (46 lama + 6 baru).
 
-### 1c.3 Belum Dikerjakan
-- [ ] Jalankan Notebook 07 di Colab (butuh `crema_d` di `/content/crema_d` + `cremad_features.parquet` di Drive), lalu catat hasil di sini apa adanya.
-- [ ] Eksperimen `layers` (mis. `[12]` vs `[6, 9, 12]`) & `pooling`, serta kombinasi dengan fitur timing VAD (jeda, `speech_rate_wpm`).
-- [ ] Ukur biaya inferensi (CPU vs GPU) untuk keputusan produk.
+### 1c.3 Hasil Eksekusi Colab (`07_audio_wavlm_compare.ipynb`, Skenario `all`)
+- **Held-out test 6 kelas (`1.230` klip / `15` aktor *unseen*, `visual_only_acc = 0,65935` identik di ketiga run):**
+
+  | `audio_features` | `audio_only_acc` | `audio_only_macro_f1` | `visual_only_acc` | `early_fusion_acc` | `late_weighted_acc` | `late_stacking_acc` | `early_fusion_macro_f1` | `late_stacking_macro_f1` |
+  | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+  | `egemaps` | `0,5390` (`663`) | `0,5389` | `0,6594` (`811`) | `0,7179` (`883`) | `0,7122` (`876`) | `0,7268` (`894`) | `0,7205` | `0,7296` |
+  | `wavlm` | `0,6553` (`806`) | `0,6554` | `0,6594` (`811`) | `0,7797` (`959`) | `0,7594` (`934`) | `0,7626` (`938`) | `0,7815` | `0,7663` |
+  | **`hybrid`** | **`0,6618`** (`814`) | **`0,6619`** | `0,6594` (`811`) | **`0,7805`** (`960`) | **`0,7724`** (`950`) | **`0,7642`** (`940`) | **`0,7825`** | **`0,7684`** |
+
+- **Algoritma pemenang (`Dev CV`) & bobot visual `late_fusion_weighted`:**
+  - `egemaps`: `vis=logistic_regression` | `aud=xgboost` | `early=lightgbm` | `w_vis=0,580`
+  - `wavlm`: `vis=logistic_regression` | `aud=logistic_regression` | `early=logistic_regression` | `w_vis=0,470`
+  - `hybrid`: `vis=logistic_regression` | `aud=logistic_regression` | `early=logistic_regression` | `w_vis=0,510`
+  - *(Karena `logistic_regression` menang di seluruh modalitas pada `wavlm` & `hybrid`, eksperimen ulang WavLM ke depan cukup memakai `logistic_regression` — jauh lebih cepat dari GBDT CPU).*
+- **F1 per kelas 6 kelas (`exp_1c_early_fusion`; tabel `late_fusion_weighted` terpotong pada log paste):**
+
+  | `audio_features` | `ANG` | `DIS` | `FEA` | `HAP` | `NEU` | `SAD` |
+  | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+  | `egemaps` | `0,7910` | `0,7469` | `0,5962` | `0,8294` | `0,7191` | `0,6402` |
+  | `wavlm` | `0,8565` | `0,7579` | `0,6806` | **`0,8819`** | **`0,8427`** | **`0,6697`** |
+  | `hybrid` | **`0,8652`** | **`0,7612`** | **`0,7042`** | `0,8747` | `0,8232` | `0,6667` |
+
+- **Bootstrap CI95 berpasangan (6 kelas, accuracy, `15` aktor):**
+
+  | Pasangan | Eksperimen | `diff_acc` | `diff_ci95` | Nyata? |
+  | :--- | :--- | :---: | :---: | :---: |
+  | `wavlm - egemaps` | `1b_audio_only` | `+0,1163` | `[+0,0724, +0,1602]` | **ya** |
+  | `wavlm - egemaps` | `1c_early_fusion` | `+0,0618` | `[+0,0244, +0,0976]` | **ya** |
+  | `wavlm - egemaps` | `1d_late_fusion_weighted` | `+0,0472` | `[+0,0138, +0,0837]` | **ya** |
+  | `wavlm - egemaps` | `1d_late_fusion_stacking` | `+0,0358` | `[−0,0033, +0,0780]` | tidak |
+  | `hybrid - egemaps` | `1b_audio_only` | `+0,1228` | `[+0,0789, +0,1699]` | **ya** |
+  | `hybrid - egemaps` | `1c_early_fusion` | `+0,0626` | `[+0,0268, +0,0976]` | **ya** |
+  | `hybrid - egemaps` | `1d_late_fusion_weighted` | `+0,0602` | `[+0,0309, +0,0919]` | **ya** |
+  | `hybrid - egemaps` | `1d_late_fusion_stacking` | `+0,0374` | `[−0,0008, +0,0789]` | tidak |
+  | `hybrid - wavlm` | `1b_audio_only` | `+0,0065` | `[−0,0081, +0,0203]` | tidak |
+  | `hybrid - wavlm` | `1c_early_fusion` | `+0,0008` | `[−0,0089, +0,0114]` | tidak |
+  | `hybrid - wavlm` | `1d_late_fusion_weighted` | `+0,0130` | `[−0,0008, +0,0252]` | tidak |
+  | `hybrid - wavlm` | `1d_late_fusion_stacking` | `+0,0016` | `[−0,0114, +0,0146]` | tidak |
+
+- **Evaluasi 3 kelas agregasi (`arousal_3`, tanpa training ulang; baseline kelas terbesar `0,488`, tebakan konstan `0,333`):**
+  - **`rule=argmax`:**
+
+    | `audio` | Eksperimen | `bal_acc` | `acc` | `macro_f1` | `FEA→TENSE%` | `NEU→TENSE%` |
+    | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+    | `egemaps` | `1b_audio_only` | `0,6123` | `0,6935` | `0,6249` | `53,3%` | `8,3%` |
+    | `egemaps` | `1c_early_fusion` | `0,8047` | `0,8301` | `0,8237` | `69,5%` | `13,9%` |
+    | `egemaps` | `1d_late_fusion_weighted` | `0,7579` | `0,8000` | `0,7871` | `50,0%` | `3,9%` |
+    | `wavlm` | `1b_audio_only` | `0,7044` | `0,7504` | `0,7180` | `64,3%` | `3,3%` |
+    | `wavlm` | `1c_early_fusion` | `0,8492` | `0,8553` | `0,8572` | **`72,9%`** | `3,3%` |
+    | `wavlm` | `1d_late_fusion_weighted` | `0,7872` | `0,8179` | `0,8095` | `60,5%` | `2,2%` |
+    | `hybrid` | `1b_audio_only` | `0,7084` | `0,7537` | `0,7240` | `63,3%` | `2,8%` |
+    | **`hybrid`** | **`1c_early_fusion`** | **`0,8509`** | **`0,8626`** | **`0,8641`** | **`72,9%`** | **`1,7%`** |
+    | `hybrid` | `1d_late_fusion_weighted` | `0,7798` | `0,8138` | `0,8050` | `56,2%` | `2,2%` |
+
+  - **`rule=balanced_prior` (sensitivitas):**
+    - `egemaps`: `1b` `0,6575` (`NEU→TENSE 12,2%`) | `1c` `0,8299` (`FEA 75,7%`, `NEU 17,2%`) | `1d_w` `0,8187` (`FEA 57,1%`, `NEU 8,9%`)
+    - `wavlm`: `1b` `0,7047` (`NEU 5,0%`) | `1c` `0,8475` (`FEA 75,7%`, `NEU 5,0%`) | `1d_w` `0,8229` (`FEA 66,2%`, `NEU 7,2%`)
+    - `hybrid`: `1b` `0,7075` (`NEU 6,1%`) | `1c` **`0,8607`** (`acc 0,8439`, `macro_f1 0,8450`, `FEA 73,8%`, `NEU 3,9%`) | `1d_w` `0,8456` (`FEA 68,6%`, `NEU 6,7%`)
+
+- **Ringkasan temuan:**
+  - **Peningkatan nyata terkonfirmasi secara statistik:** baik `wavlm` maupun `hybrid` mengungguli `egemaps` secara signifikan pada `audio_only` (`+11,6–12,3 pp`), `early_fusion` (`+6,2–6,3 pp`), dan `late_weighted` (`+4,7–6,0 pp`).
+  - **`hybrid` vs `wavlm` tidak berbeda nyata** pada keempat eksperimen (`diff_ci95` semuanya melewati `0`). Artinya **`WavLM`** adalah pendorong utama; `eGeMAPS` hanya tambahan opsional tipis.
+  - **Kabar terbaik untuk produk (`arousal_3`, `argmax`):** `early_fusion` naik ke `bal_acc 0,849–0,851`, **recall `FEA→TENSE` naik ke `72,9%`**, dan **false alarm `NEU→TENSE` anjlok ke `3,3%` (`wavlm`) / `1,7%` (`hybrid`)** dibanding `13,9%` pada `egemaps`!
+  - Catatan: selama run di Colab CPU (tanpa `device="cuda"`), `XGBoost` pada `1.624` fitur `audio_hybrid` memakan `~1.190 s`/fold (`~20` menit/fold); checkpoint 2 level + log progres per fold ditambahkan pada `cremad_pipeline.py` & `cremad_audio_compare.py` untuk mencegah kehilangan progres saat disconnect.
+
+- **Audit *domain shift* `RecruitView` (`n = 200` klip tanpa label emosi, `tau = 0,45`):**
+  - **`Audio-Only` (raw `argmax`):**
+
+    | `audio` | `ANG` | `DIS` | `FEA` | `HAP` | `NEU` | `SAD` |
+    | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+    | `egemaps` | **`83,0%`** | `11,5%` | `2,5%` | `1,5%` | **`0,5%`** | `1,0%` |
+    | `wavlm` | **`0,0%`** | `10,5%` | `5,5%` | **`31,0%`** | **`37,5%`** | `15,5%` |
+    | `hybrid` | **`1,0%`** | `11,0%` | `10,0%` | **`26,0%`** | **`41,0%`** | `11,0%` |
+
+  - **Mode fusion (6 kelas, `tau = 0,45`):**
+
+    | Mode | `audio` | `NEU%` | `NEG%` | `ANG%` | `DIS%` | `FEA%` | `HAP%` | `SAD%` | `shift_rate` |
+    | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+    | `late_weighted` | `egemaps` | `79,5%` | `20,5%` | `10,5%` | `9,5%` | `0,0%` | `0,0%` | `0,5%` | `0,795` |
+    | `late_weighted` | `wavlm` | `89,0%` | `11,0%` | `0,0%` | `7,5%` | `0,0%` | `0,0%` | `3,5%` | `0,675` |
+    | `late_weighted` | `hybrid` | `84,5%` | `15,5%` | `0,5%` | `13,0%` | `0,0%` | `0,0%` | `2,0%` | `0,650` |
+    | `early_fusion` | `egemaps` | `15,0%` | `84,0%` | `46,0%` | `34,5%` | `2,0%` | `1,0%` | `1,5%` | `0,150` |
+    | `early_fusion` | `wavlm` | `44,5%` | `55,0%` | `0,5%` | `17,0%` | `0,5%` | `0,5%` | `37,0%` | `0,145` |
+    | `early_fusion` | `hybrid` | `45,0%` | `55,0%` | `1,5%` | `21,0%` | `1,5%` | `0,0%` | `31,0%` | `0,155` |
+    | `late_stacking` | `egemaps` | `9,0%` | `91,0%` | `30,5%` | `58,5%` | `1,5%` | `0,0%` | `0,5%` | `0,090` |
+    | `late_stacking` | `wavlm` | `40,5%` | `57,5%` | `0,0%` | `44,0%` | `0,5%` | `2,0%` | `13,0%` | `0,250` |
+    | `late_stacking` | `hybrid` | `42,5%` | `54,5%` | `0,5%` | `41,0%` | `3,0%` | `3,0%` | `10,0%` | `0,250` |
+
+  - **3 kelas agregasi (`arousal_3`, `argmax`, tanpa `tau`):**
+
+    | Mode | `audio` | `CALM_FLAT` | `EXPRESSIVE` | `TENSE` |
+    | :--- | :--- | :---: | :---: | :---: |
+    | `late_weighted` | `egemaps` | `79,0%` | `0,0%` | `21,0%` |
+    | `late_weighted` | `wavlm` | `99,5%` | `0,0%` | `0,5%` |
+    | `late_weighted` | `hybrid` | `99,0%` | `0,0%` | `1,0%` |
+    | `early_fusion` | `egemaps` | `45,0%` | `1,0%` | `54,0%` |
+    | `early_fusion` | `wavlm` | `97,5%` | `0,5%` | `2,0%` |
+    | `early_fusion` | `hybrid` | `96,5%` | `0,0%` | `3,5%` |
+
+  - **Catatan kritis hasil audit:** `WavLM`/`hybrid` menghilangkan bug fatal audio `eGeMAPS` (`ANG 83,0% → 0,0–1,0%`) dan membuat `early_fusion` alami memprediksi `NEU 44,5–45,0%` (`shift_rate` rendah `0,145–0,155`). Namun **tanpa label ground-truth emosi**, `CALM_FLAT 96,5–99,5%` dan **`EXPRESSIVE 0,0–0,5%`** (padahal audio `WavLM` sendiri mendeteksi `HAP 26–31%`!) menunjukkan **bottleneck baru berada di modalitas visual** (menekan `HAP` & menyumbang `DIS/SAD`) serta risiko *under-detection* `TENSE`/`EXPRESSIVE` pada wawancara nyata.
+
+### 1c.4 Belum Dikerjakan
+- [ ] Uji pada **Golden Set Indonesia** berlabel (apakah `TENSE 2–3,5%` & `EXPRESSIVE 0–0,5%` terlalu konservatif pada wawancara Indonesia?) sebelum mengganti default produksi secara final.
+- [ ] Evaluasi ulang modalitas **visual** (karena sekarang visual menekan `HAP` dan menyumbang `DIS/SAD` pada wawancara serius) bila ingin `EXPRESSIVE` tetap terbaca.
+- [ ] Ukur biaya inferensi `WavLM` (CPU vs GPU) dan bobot dependensi (`torch` + `transformers` + `microsoft/wavlm-base-plus`) untuk keputusan produk (`wavlm` vs `hybrid` vs `egemaps`).
+- [ ] (Opsional) catat F1 per kelas `late_fusion_weighted` (tadi terpotong di log), dan eksperimen `layers` (mis. `[12]` vs `[6, 9, 12]`) cukup dengan `model_names=["logistic_regression"]`.
 - [ ] Catatan: pastikan encoder tidak pernah dilatih pada `CREMA-D` (cegah *leakage*).
 
 ---
